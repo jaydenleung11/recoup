@@ -170,7 +170,13 @@ describe("BlobsStore (mocked @netlify/blobs)", () => {
     const s = blobsStoreFor(fake);
     fake.list.mockReturnValue(
       (async function* () {
-        yield { blobs: [{ key: "thread/c", etag: "1" }, { key: "thread/a", etag: "2" }], directories: [] };
+        yield {
+          blobs: [
+            { key: "thread/c", etag: "1" },
+            { key: "thread/a", etag: "2" },
+          ],
+          directories: [],
+        };
         yield { blobs: [{ key: "thread/b", etag: "3" }], directories: [] };
       })(),
     );
@@ -183,5 +189,26 @@ describe("BlobsStore (mocked @netlify/blobs)", () => {
     const s = blobsStoreFor(fake);
     await s.delete("approval/1");
     expect(fake.delete).toHaveBeenCalledWith("approval/1");
+  });
+});
+
+describe("blobsConsistency / storeKind (coordinator hardening)", () => {
+  const enc = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64");
+  afterEach(() => vi.unstubAllEnvs());
+  it("uses strong only when the context has uncachedEdgeURL", async () => {
+    const { blobsConsistency } = await import("../../lib/store");
+    vi.stubEnv("NETLIFY_BLOBS_CONTEXT", enc({ siteID: "s", token: "t", edgeURL: "https://e" }));
+    expect(blobsConsistency()).toBe("eventual");
+    vi.stubEnv(
+      "NETLIFY_BLOBS_CONTEXT",
+      enc({ siteID: "s", token: "t", edgeURL: "https://e", uncachedEdgeURL: "https://u" }),
+    );
+    expect(blobsConsistency()).toBe("strong");
+  });
+  it("reports memory without a Blobs context", async () => {
+    const { storeKind } = await import("../../lib/store");
+    vi.stubEnv("NETLIFY_BLOBS_CONTEXT", "");
+    vi.stubEnv("RECOUP_STORE", "memory");
+    expect(storeKind()).toBe("memory");
   });
 });

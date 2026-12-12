@@ -5,7 +5,7 @@
 // returns a MemoryStore singleton kept on globalThis so it survives dev hot reload. Never throws.
 // JSON values via get/set; binary values (uploaded PDFs) via getBytes/setBytes. Keys:
 //   snapshot/<user>  draft/<id>  approval/<id>  thread/<id>  entitlement/<user>
-//   whop/event/<webhookId>  upload/<id>  extracted/<id>  checkin/<period>
+//   whop/event/<webhookId>  upload/<id>  extracted/<id>  checkin/<period>  ingest-seen/<sha256(sig)>
 import { getStore as getBlobsStore, type Store as NetlifyStore } from "@netlify/blobs";
 
 export interface Store {
@@ -79,13 +79,32 @@ export class BlobsStore implements Store {
 }
 
 const STORE_NAME = "recoup";
-const g = globalThis as typeof globalThis & { __recoupStore?: MemoryStore };
+const g = globalThis as typeof globalThis & {
+  __recoupStore?: MemoryStore;
+  __recoupStoreWarned?: boolean;
+  netlifyBlobsContext?: string;
+};
+
+/**
+ * Strong consistency needs uncachedEdgeURL in the Blobs context; without it every call throws
+ * BlobsConsistencyError. Use strong only when the context advertises it, else eventual.
+ */
+export function blobsConsistency(): "strong" | "eventual" {
+  const raw = g.netlifyBlobsContext ?? process.env.NETLIFY_BLOBS_CONTEXT;
+  if (!raw) return "strong";
+  try {
+    const ctx = JSON.parse(Buffer.from(raw, "base64").toString("utf8")) as { uncachedEdgeURL?: string };
+    return ctx.uncachedEdgeURL ? "strong" : "eventual";
+  } catch {
+    return "strong";
+  }
+}
 
 /** The Netlify Blobs store, or undefined when there is no Blobs context (the SDK throws MissingBlobsEnvironmentError). */
 function tryBlobsStore(): BlobsStore | undefined {
   if (process.env.RECOUP_STORE === "memory") return undefined;
   try {
-    return new BlobsStore(getBlobsStore(STORE_NAME, { consistency: "strong" }));
+    return new BlobsStore(getBlobsStore(STORE_NAME, { consistency: blobsConsistency() }));
   } catch {
     return undefined;
   }
@@ -95,8 +114,17 @@ export function getStore(): Store {
   // Not cached: the Blobs context (and its token) comes from the invocation environment.
   const blobs = tryBlobsStore();
   if (blobs) return blobs;
+  if (process.env.NETLIFY && process.env.RECOUP_STORE !== "memory" && !g.__recoupStoreWarned) {
+    g.__recoupStoreWarned = true;
+    console.warn("[store] No Netlify Blobs context on Netlify; using per-instance memory (data will not persist)");
+  }
   g.__recoupStore ??= new MemoryStore();
   return g.__recoupStore;
+}
+
+/** Which backend getStore() would use right now (for /api/health). */
+export function storeKind(): "blobs" | "memory" {
+  return getStore() instanceof BlobsStore ? "blobs" : "memory";
 }
 
 /** Test helper: drop the MemoryStore singleton so the next getStore() starts empty. */
