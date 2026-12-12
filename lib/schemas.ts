@@ -247,6 +247,12 @@ export const ExtractedDocumentSchema = z.object({
   confidence: ConfidenceSchema,
   warnings: z.array(z.string()),
 });
+export const ExtractionJobSchema = z.object({
+  id: z.string(),
+  status: z.enum(["processing", "done", "failed"]),
+  document: ExtractedDocumentSchema.optional(),
+  error: z.string().optional(),
+});
 export const OutboundEmailSchema = z.object({
   to: z.string(),
   subject: z.string(),

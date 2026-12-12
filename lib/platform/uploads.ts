@@ -1,6 +1,11 @@
-// lib/platform/uploads.ts (Lane 2, node N7, wave 2). Upload -> background extraction job (decision D4).
+// lib/platform/uploads.ts (Lane 2, node N7). Upload -> background extraction job (decision D4).
+// Keys: upload/<id> = PDF bytes, upload-meta/<id> = {fileName, mimeType, kind}, extracted/<id> = ExtractionJob.
+import { randomUUID } from "node:crypto";
 import type { DocKind, ExtractedDocument } from "../contracts";
-import { NotImplemented } from "../errors";
+import { HttpError, isFixtureMode } from "../errors";
+import { extractDocument } from "../extract";
+import { loadFixture } from "../fixtures";
+import { getStore } from "../store";
 
 export const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -11,21 +16,88 @@ export type ExtractionJob = {
   error?: string;
 };
 
-/** Store upload/<id> (PDF only, 5 MB max) and its job record; returns the processing job. */
-export async function createUpload(_input: {
+interface UploadMeta {
+  fileName: string;
+  mimeType: string;
+  kind: DocKind;
+}
+
+const bytesKey = (id: string) => `upload/${id}`;
+const metaKey = (id: string) => `upload-meta/${id}`;
+const jobKey = (id: string) => `extracted/${id}`;
+
+const isPdfBytes = (b: Uint8Array) =>
+  b.length >= 5 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 && b[4] === 0x2d; // "%PDF-"
+
+/** Validate (PDF only, 5 MB max), then store upload/<id> and its job record; returns the processing job. */
+export async function createUpload(input: {
   fileName: string;
   mimeType: string;
   bytes: Uint8Array;
   kind: DocKind;
 }): Promise<ExtractionJob> {
-  throw new NotImplemented(2, "createUpload (node N7)");
+  if (input.bytes.length > UPLOAD_MAX_BYTES) {
+    throw new HttpError(413, "payload_too_large", "File is larger than 5 MB");
+  }
+  if (input.mimeType !== "application/pdf" || !isPdfBytes(input.bytes)) {
+    throw new HttpError(400, "unsupported_file_type", "Only PDF files are supported");
+  }
+  const id = randomUUID();
+  const store = getStore();
+  const meta: UploadMeta = { fileName: input.fileName, mimeType: input.mimeType, kind: input.kind };
+  const job: ExtractionJob = { id, status: "processing" };
+  await store.setBytes(bytesKey(id), input.bytes);
+  await store.set(metaKey(id), meta);
+  await store.set(jobKey(id), job);
+  return job;
 }
 
-/** Run extraction for a stored upload and record extracted/<id> (called by the background function). */
-export async function runExtraction(_id: string): Promise<ExtractionJob> {
-  throw new NotImplemented(2, "runExtraction (node N7)");
+/** Run extraction for a stored upload and record extracted/<id>. Never throws; failures are recorded. */
+export async function runExtraction(id: string): Promise<ExtractionJob> {
+  const store = getStore();
+  const record = async (job: ExtractionJob) => {
+    await store.set(jobKey(id), job);
+    return job;
+  };
+  try {
+    const existing = await store.get<ExtractionJob>(jobKey(id));
+    if (existing && existing.status !== "processing") return existing; // idempotent
+    const meta = await store.get<UploadMeta>(metaKey(id));
+    if (!meta) return await record({ id, status: "failed", error: "Upload not found" });
+    if (isFixtureMode()) {
+      const document: ExtractedDocument = { ...loadFixture(`extract.${meta.kind}`), fileName: meta.fileName };
+      return await record({ id, status: "done", document });
+    }
+    const bytes = await store.getBytes(bytesKey(id));
+    if (!bytes) return await record({ id, status: "failed", error: "Upload bytes not found" });
+    const document = await extractDocument({ ...meta, bytes });
+    return await record({ id, status: "done", document });
+  } catch (err) {
+    console.error("[runExtraction] failed", id, err instanceof Error ? err.message : "unknown error");
+    try {
+      return await record({ id, status: "failed", error: "Extraction failed" });
+    } catch {
+      return { id, status: "failed", error: "Extraction failed" };
+    }
+  }
 }
 
-export async function getExtraction(_id: string): Promise<ExtractionJob | undefined> {
-  throw new NotImplemented(2, "getExtraction (node N7)");
+export async function getExtraction(id: string): Promise<ExtractionJob | undefined> {
+  return getStore().get<ExtractionJob>(jobKey(id));
+}
+
+/** Ask the Netlify background function to run the job. It answers 202 at once, so awaiting this is cheap. Best effort. */
+export async function triggerBackgroundExtraction(id: string): Promise<void> {
+  const base = process.env.URL; // set by Netlify; absent locally and in tests
+  if (!base) return;
+  try {
+    await fetch(`${base}/api/background/extract`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id }),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    // The job stays "processing"; the client can re-upload. Nothing to leak here.
+  }
 }
