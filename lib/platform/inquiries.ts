@@ -255,7 +255,17 @@ async function approveOnce(id: string, p: ApproveInquiryRequest, requested: stri
 /** Send exactly `p`, only if the stored approval hash (re-read now) matches it. Persists and returns the thread. */
 async function sendApproved(thread: InquiryThread, p: ApproveInquiryRequest, scope: string): Promise<InquiryThread> {
   const store = getStore();
-  const email = { to: p.to, subject: p.subject, body: p.body };
+  const email: { to: string; subject: string; body: string; threadId?: string } = {
+    to: p.to,
+    subject: p.subject,
+    body: p.body,
+  };
+  // A follow-up (`<parentId>-f1`) goes into the parent's Gmail thread, read from the same scope (never another fixture's).
+  // threadId is not part of the approval hash: that covers to/subject/body only.
+  if (/-f1$/.test(thread.id)) {
+    const parentThread = (await getThread(thread.id.slice(0, -3), scope))?.gmailThreadId;
+    if (parentThread) email.threadId = parentThread;
+  }
   const stored = await getScoped<Approval>("approval", thread.id, scope);
   if (!stored || stored.hash !== approvalHash(email)) {
     throw new HttpError(409, "approval_mismatch", "The approved content does not match what would be sent");
