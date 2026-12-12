@@ -1,5 +1,12 @@
-// lib/store.ts. Key-value store seam (Lane 2 owns). In-memory now; Lane 2 adds a Netlify Blobs implementation.
-import { NotImplemented } from "./errors";
+// lib/store.ts. Key-value store seam (Lane 2 owns).
+// getStore() returns a BlobsStore over the Netlify Blobs site store "recoup" (strong consistency, so
+// read-after-write holds for the approval flow) when a Blobs context exists (Netlify sets
+// NETLIFY_BLOBS_CONTEXT / globalThis.netlifyBlobsContext). Otherwise, or with RECOUP_STORE=memory, it
+// returns a MemoryStore singleton kept on globalThis so it survives dev hot reload. Never throws.
+// JSON values via get/set; binary values (uploaded PDFs) via getBytes/setBytes. Keys:
+//   snapshot/<user>  draft/<id>  approval/<id>  thread/<id>  entitlement/<user>
+//   whop/event/<webhookId>  upload/<id>  extracted/<id>  checkin/<period>
+import { getStore as getBlobsStore, type Store as NetlifyStore } from "@netlify/blobs";
 
 export interface Store {
   get<T>(key: string): Promise<T | undefined>;
@@ -13,30 +20,86 @@ export interface Store {
 
 export class MemoryStore implements Store {
   private data = new Map<string, string>();
+  private bytes = new Map<string, Uint8Array>();
   async get<T>(key: string): Promise<T | undefined> {
     const raw = this.data.get(key);
     return raw === undefined ? undefined : (JSON.parse(raw) as T);
   }
   async set<T>(key: string, value: T): Promise<void> {
+    this.bytes.delete(key);
     this.data.set(key, JSON.stringify(value));
   }
   async list(prefix: string): Promise<string[]> {
-    return [...this.data.keys()].filter((k) => k.startsWith(prefix)).sort();
+    const keys = new Set([...this.data.keys(), ...this.bytes.keys()]);
+    return [...keys].filter((k) => k.startsWith(prefix)).sort();
   }
   async delete(key: string): Promise<void> {
     this.data.delete(key);
+    this.bytes.delete(key);
   }
-  async getBytes(_key: string): Promise<Uint8Array | undefined> {
-    throw new NotImplemented(2, "MemoryStore.getBytes (node N1)");
+  async getBytes(key: string): Promise<Uint8Array | undefined> {
+    const stored = this.bytes.get(key);
+    return stored === undefined ? undefined : stored.slice();
   }
-  async setBytes(_key: string, _bytes: Uint8Array): Promise<void> {
-    throw new NotImplemented(2, "MemoryStore.setBytes (node N1)");
+  async setBytes(key: string, bytes: Uint8Array): Promise<void> {
+    this.data.delete(key);
+    this.bytes.set(key, bytes.slice());
   }
 }
 
-// TODO(lane2): BlobsStore backed by @netlify/blobs getStore(); fall back to MemoryStore when Blobs is unavailable.
-let singleton: Store | undefined;
+export class BlobsStore implements Store {
+  constructor(private readonly blobs: NetlifyStore) {}
+  async get<T>(key: string): Promise<T | undefined> {
+    const value: unknown = await this.blobs.get(key, { type: "json" });
+    return value === null || value === undefined ? undefined : (value as T);
+  }
+  async set<T>(key: string, value: T): Promise<void> {
+    await this.blobs.setJSON(key, value);
+  }
+  async list(prefix: string): Promise<string[]> {
+    const keys: string[] = [];
+    for await (const page of this.blobs.list({ prefix, paginate: true })) {
+      for (const blob of page.blobs) keys.push(blob.key);
+    }
+    return keys.sort();
+  }
+  async delete(key: string): Promise<void> {
+    await this.blobs.delete(key);
+  }
+  async getBytes(key: string): Promise<Uint8Array | undefined> {
+    const buf: ArrayBuffer | null = await this.blobs.get(key, { type: "arrayBuffer" });
+    return buf === null || buf === undefined ? undefined : new Uint8Array(buf);
+  }
+  async setBytes(key: string, bytes: Uint8Array): Promise<void> {
+    // Copy into an exact-length ArrayBuffer (the view may be a window onto a larger buffer).
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    await this.blobs.set(key, copy.buffer);
+  }
+}
+
+const STORE_NAME = "recoup";
+const g = globalThis as typeof globalThis & { __recoupStore?: MemoryStore };
+
+/** The Netlify Blobs store, or undefined when there is no Blobs context (the SDK throws MissingBlobsEnvironmentError). */
+function tryBlobsStore(): BlobsStore | undefined {
+  if (process.env.RECOUP_STORE === "memory") return undefined;
+  try {
+    return new BlobsStore(getBlobsStore(STORE_NAME, { consistency: "strong" }));
+  } catch {
+    return undefined;
+  }
+}
+
 export function getStore(): Store {
-  singleton ??= new MemoryStore();
-  return singleton;
+  // Not cached: the Blobs context (and its token) comes from the invocation environment.
+  const blobs = tryBlobsStore();
+  if (blobs) return blobs;
+  g.__recoupStore ??= new MemoryStore();
+  return g.__recoupStore;
+}
+
+/** Test helper: drop the MemoryStore singleton so the next getStore() starts empty. */
+export function resetStoreForTests(): void {
+  g.__recoupStore = undefined;
 }
