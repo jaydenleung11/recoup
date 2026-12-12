@@ -1,7 +1,8 @@
-// pnpm smoke. Hits every route in issues + clean modes, validates responses with zod, prints a checklist.
+// pnpm smoke. Hits every route in issues + clean modes, validates responses with zod, checks error paths, prints a checklist.
 // SMOKE_BASE_URL defaults to http://localhost:3000.
 import type { z } from "zod";
 import {
+  ApiErrorSchema,
   AuditResultSchema,
   CheckoutResponseSchema,
   DashboardSummarySchema,
@@ -78,6 +79,40 @@ const checks: Check[] = [
   { name: "webhook", path: "/api/whop/webhook", init: json({}), schema: WebhookResponseSchema },
 ];
 
+// Error paths: each must return this status with an ApiError body carrying this code.
+const errorChecks: { name: string; path: string; init?: RequestInit; status: number; code: string }[] = [
+  {
+    name: "draft rejects malformed JSON",
+    path: "/api/inquiries/draft",
+    init: { ...json({}), body: "{oops" },
+    status: 400,
+    code: "invalid_json",
+  },
+  {
+    name: "draft rejects empty findingIds",
+    path: "/api/inquiries/draft",
+    init: json({ findingIds: [] }),
+    status: 400,
+    code: "invalid_request",
+  },
+  {
+    name: "approve rejects missing fields",
+    path: "/api/inquiries/inq-2026-12-rent/approve",
+    init: json({ to: "manager@demo-property.example" }),
+    status: 400,
+    code: "invalid_request",
+  },
+  {
+    name: "extract rejects non-multipart",
+    path: "/api/documents/extract",
+    init: json({}),
+    status: 400,
+    code: "invalid_form",
+  },
+  { name: "unknown finding is 404", path: "/api/findings/nope/explain", status: 404, code: "finding_not_found" },
+  { name: "unknown inquiry is 404", path: "/api/inquiries/nope", status: 404, code: "inquiry_not_found" },
+];
+
 async function main() {
   let failures = 0;
   for (const mode of ["issues", "clean"] as const) {
@@ -102,6 +137,20 @@ async function main() {
         failures++;
         console.log(`  [ ] ${c.name}: ${err instanceof Error ? err.message : String(err)}`);
       }
+    }
+  }
+  console.log("\n== error paths ==");
+  for (const c of errorChecks) {
+    try {
+      const res = await fetch(`${BASE}${c.path}?fixture=issues`, c.init);
+      const body: unknown = await res.json();
+      const parsed = ApiErrorSchema.safeParse(body);
+      if (res.status !== c.status || !parsed.success || parsed.data.code !== c.code)
+        throw new Error(`expected ${c.status} ${c.code}, got ${res.status} ${JSON.stringify(body)}`);
+      console.log(`  [x] ${c.name}`);
+    } catch (err) {
+      failures++;
+      console.log(`  [ ] ${c.name}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll smoke checks passed");

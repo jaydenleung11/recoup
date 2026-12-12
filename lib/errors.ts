@@ -1,5 +1,16 @@
-// Shared runtime helpers: NotImplemented error and DATA_SOURCE mode.
+// Shared runtime helpers: typed errors and DATA_SOURCE mode.
 import type { DataSource } from "./contracts";
+
+/** A client error. handle() in lib/http.ts turns it into a 400 ApiError with this code. */
+export class BadRequest extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = "BadRequest";
+  }
+}
 
 export class NotImplemented extends Error {
   constructor(

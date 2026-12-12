@@ -1,5 +1,5 @@
 import { loadFixture } from "@/lib/fixtures";
-import { handle, ok } from "@/lib/http";
+import { handle, ok, readJson } from "@/lib/http";
 import { ApproveInquiryRequestSchema, InquiryThreadSchema } from "@/lib/schemas";
 
 // STUB. TODO(lane2): store an approval bound to sha256(to+subject+body); sending must refuse without a
@@ -7,7 +7,7 @@ import { ApproveInquiryRequestSchema, InquiryThreadSchema } from "@/lib/schemas"
 // This stub sends nothing.
 export const POST = handle(async (req: Request, ctx: RouteContext<"/api/inquiries/[id]/approve">) => {
   const { id } = await ctx.params;
-  const body = ApproveInquiryRequestSchema.parse(await req.json());
+  const body = await readJson(req, ApproveInquiryRequestSchema);
   const draft = loadFixture("demo.draft");
   return ok(InquiryThreadSchema, {
     id,
