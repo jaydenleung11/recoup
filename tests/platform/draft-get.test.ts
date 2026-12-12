@@ -13,7 +13,8 @@ vi.mock("../../lib/detect", async () => {
 });
 
 const DEMO_TO = "renter-demo@example.com";
-const RENT = "f-2026-12-rent-mismatch";
+// An uncovered finding: the rent finding has an open demo thread under ?fixture=issues, so drafting it is a 409.
+const FINDING = "f-2026-12-duplicate-charge";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) }) as any;
@@ -22,7 +23,7 @@ const createDraft = (fixture: string) =>
     new Request(`http://test/api/inquiries/draft?fixture=${fixture}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ findingIds: [RENT] }),
+      body: JSON.stringify({ findingIds: [FINDING] }),
     }),
   );
 
@@ -53,6 +54,7 @@ beforeEach(async () => {
   await clearStore();
 });
 afterEach(async () => {
+  vi.restoreAllMocks(); // spies on the shared store must not leak calls into the next test
   await clearStore();
   vi.unstubAllEnvs();
   setDataSource(saved);
@@ -129,6 +131,7 @@ describe("invalid ids", () => {
     setDataSource(undefined);
     const store = getStore();
     const calls = [vi.spyOn(store, "get"), vi.spyOn(store, "getBytes"), vi.spyOn(store, "list")];
+    calls.forEach((c) => c.mockClear()); // measure only the request under test
     const res = await getDraft(id, "issues");
     expect([400, 404]).toContain(res.status);
     expect(calls.flatMap((s) => s.mock.calls)).toEqual([]);

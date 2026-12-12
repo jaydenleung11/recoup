@@ -93,7 +93,7 @@ describe("saveDraft / draft route", () => {
 
   it("POST /api/inquiries/draft stores the draft and returns it with `to` = DEMO_RECIPIENT", async () => {
     const res = await draftPOST(
-      json("http://test/api/inquiries/draft", "POST", { findingIds: ["f-2026-12-rent-mismatch"] }),
+      json("http://test/api/inquiries/draft", "POST", { findingIds: ["f-2026-12-duplicate-charge"] }), // uncovered: the rent finding has an open demo thread
     );
     expect(res.status).toBe(200);
     const body = (await res.json()) as InquiryDraft;

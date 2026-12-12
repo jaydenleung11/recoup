@@ -13,7 +13,9 @@ import { PATCH as statusPATCH } from "../../app/api/inquiries/[id]/status/route"
 
 const DEMO_TO = "renter-demo@example.com";
 const DEMO_THREAD = "inq-2026-12-late-fee"; // fixture thread, under_review, only exists under ?fixture=issues
-const draft = (): InquiryDraft => loadFixture("demo.draft");
+// Drafts for an uncovered finding (the duplicate amenity charge): the rent finding already has an open demo thread,
+// and one open inquiry per finding is the dedupe rule, so the dashboard would not count a second thread for it.
+const draft = (): InquiryDraft => ({ ...loadFixture("demo.draft"), findingIds: ["f-2026-12-duplicate-charge"] });
 const usd = (cents: number) => ({ cents, currency: "USD" as const });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -131,3 +131,10 @@ export async function triggerBackgroundExtraction(id: string): Promise<void> {
     // The job stays "processing"; the client can re-upload. Nothing to leak here.
   }
 }
+
+/** Every extraction job that finished successfully (stored extracted/<id> records with a document). */
+export async function listDoneDocuments(): Promise<ExtractedDocument[]> {
+  const store = getStore();
+  const jobs = await Promise.all((await store.list("extracted/")).map((k) => store.get<ExtractionJob>(k)));
+  return jobs.flatMap((j) => (j?.status === "done" && j.document ? [j.document] : []));
+}

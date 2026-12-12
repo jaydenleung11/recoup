@@ -55,6 +55,14 @@ export function scopeOf(mode: FixtureMode): string {
   return isFixtureMode() ? mode : "";
 }
 
+/**
+ * Why a plain ("") lookup in fixture mode also tries "issues" and "clean": library callers that pass no scope (the
+ * followup function, direct lib use) hold an id but not a request, and must still find the record wherever the route
+ * stored it. That is safe only because NO ROUTE ever passes "": every route derives its scope with
+ * scopeOf(fixtureMode(req)), which is "issues" or "clean" in fixture mode, so a request's lookup is [its scope, plain]
+ * and can never read the other fixture's record. Keep it that way: a new route must pass scopeOf(mode), never omit it.
+ * In live/upload mode scopeOf is "" and there are no fixture scopes to look into.
+ */
 /** Scopes to look in, in order: the given one, then the plain key; a plain lookup in fixture mode also tries each fixture. */
 function lookupScopes(scope: string): string[] {
   if (scope) return [scope, ""];
@@ -247,7 +255,17 @@ async function approveOnce(id: string, p: ApproveInquiryRequest, requested: stri
 /** Send exactly `p`, only if the stored approval hash (re-read now) matches it. Persists and returns the thread. */
 async function sendApproved(thread: InquiryThread, p: ApproveInquiryRequest, scope: string): Promise<InquiryThread> {
   const store = getStore();
-  const email = { to: p.to, subject: p.subject, body: p.body };
+  const email: { to: string; subject: string; body: string; threadId?: string } = {
+    to: p.to,
+    subject: p.subject,
+    body: p.body,
+  };
+  // A follow-up (`<parentId>-f1`) goes into the parent's Gmail thread, read from the same scope (never another fixture's).
+  // threadId is not part of the approval hash: that covers to/subject/body only.
+  if (/-f1$/.test(thread.id)) {
+    const parentThread = (await getThread(thread.id.slice(0, -3), scope))?.gmailThreadId;
+    if (parentThread) email.threadId = parentThread;
+  }
   const stored = await getScoped<Approval>("approval", thread.id, scope);
   if (!stored || stored.hash !== approvalHash(email)) {
     throw new HttpError(409, "approval_mismatch", "The approved content does not match what would be sent");
