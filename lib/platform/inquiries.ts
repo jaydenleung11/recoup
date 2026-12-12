@@ -51,6 +51,10 @@ const approvalKey = (id: string, scope = "") => scoped("approval", id, scope);
 const threadKey = (id: string, scope = "") => scoped("thread", id, scope);
 
 /** Effective storage scope for a request: the fixture in fixture mode, "" otherwise. */
+/** Ids are server-generated (uuids, <fixtureId>-<hex>, <threadId>-f1). Anything else never reaches a store key. */
+export const ID_RE = /^[A-Za-z0-9-]{1,100}$/;
+export const isValidId = (id: string): boolean => ID_RE.test(id);
+
 export function scopeOf(mode: FixtureMode): string {
   return isFixtureMode() ? mode : "";
 }
@@ -63,13 +67,17 @@ export function scopeOf(mode: FixtureMode): string {
  * and can never read the other fixture's record. Keep it that way: a new route must pass scopeOf(mode), never omit it.
  * In live/upload mode scopeOf is "" and there are no fixture scopes to look into.
  */
-/** Scopes to look in, in order: the given one, then the plain key; a plain lookup in fixture mode also tries each fixture. */
+/**
+ * Scopes to look in. A fixture scope ("issues"/"clean") sees ONLY its own records: plain keys are never visible to a
+ * fixture request. A plain lookup ("") reads plain keys, and in fixture mode also each fixture scope.
+ */
 function lookupScopes(scope: string): string[] {
-  if (scope) return [scope, ""];
+  if (scope) return [scope];
   return isFixtureMode() ? ["", "issues", "clean"] : [""];
 }
 
 async function getScoped<T>(kind: string, id: string, scope: string): Promise<T | undefined> {
+  if (!isValidId(id)) return undefined;
   const store = getStore();
   for (const s of lookupScopes(scope)) {
     const v = await store.get<T>(scoped(kind, id, s));
@@ -80,6 +88,7 @@ async function getScoped<T>(kind: string, id: string, scope: string): Promise<T 
 
 /** The scope an existing thread/approval for `id` lives in (so writes update it in place), else `scope`. */
 async function homeScope(id: string, scope: string): Promise<string> {
+  if (!isValidId(id)) return scope;
   const store = getStore();
   for (const s of lookupScopes(scope)) {
     if ((await store.get(scoped("thread", id, s))) !== undefined || (await store.get(scoped("approval", id, s))) !== undefined) {
@@ -133,6 +142,7 @@ export async function getThread(id: string, scope = ""): Promise<InquiryThread |
 
 /** A thread for a request: the stored one, else (fixture mode, not ?fixture=clean) the demo fixture thread. */
 export async function findThread(id: string, scope: string): Promise<InquiryThread | undefined> {
+  if (!isValidId(id)) return undefined;
   return (await getThread(id, scope)) ?? (isFixtureMode() && scope !== "clean" ? fixtureThreads().find((t) => t.id === id) : undefined);
 }
 
@@ -172,15 +182,14 @@ function fixtureThreads(): InquiryThread[] {
  */
 export async function listThreads(mode: FixtureMode): Promise<InquiryThread[]> {
   const scope = scopeOf(mode);
-  const byId = new Map<string, InquiryThread>();
-  const all = await listStoredThreads();
-  for (const want of ["", scope]) {
-    if (want === "" || want === scope) for (const { thread, scope: s } of all) if (s === want) byId.set(thread.id, thread);
-  }
-  const stored = [...byId.values()];
+  const stored = (await listStoredThreads()).filter((x) => x.scope === scope).map((x) => x.thread);
   if (!isFixtureMode() || mode === "clean") return stored;
-  return [...fixtureThreads().filter((t) => !byId.has(t.id)), ...stored];
+  const storedIds = new Set(stored.map((t) => t.id));
+  return [...fixtureThreads().filter((t) => !storedIds.has(t.id)), ...stored];
 }
+
+/** A thread that blocks a new inquiry for its finding and counts as active: not terminal and not failed. */
+export const isOpenThread = (t: InquiryThread): boolean => !["resolved", "closed", "failed"].includes(t.status);
 
 /** In-flight approvals per inquiry id in this instance: a concurrent call waits, then re-evaluates. */
 const inFlight = new Map<string, Promise<InquiryThread>>();
@@ -200,6 +209,7 @@ export async function approveAndSend(id: string, p: ApproveInquiryRequest, scope
 }
 
 async function approveOnce(id: string, p: ApproveInquiryRequest, requested: string): Promise<InquiryThread> {
+  if (!isValidId(id)) throw new HttpError(404, "draft_not_found", "No such draft");
   const scope = await homeScope(id, requested);
   const store = getStore();
   const draft = await getDraft(id, scope);
@@ -212,6 +222,19 @@ async function approveOnce(id: string, p: ApproveInquiryRequest, requested: stri
   const existingApproval = await getScoped<Approval>("approval", id, scope);
   const existingThread = await getThread(id, scope);
   let thread: InquiryThread;
+
+  if (!existingApproval && !/-f1$/.test(id)) {
+    // (A follow-up `<parentId>-f1` continues its own parent inquiry, so it is exempt.)
+    // A second draft for a finding that already has an open inquiry must not send a second email. Checked before
+    // anything is written, so a rejected approval leaves nothing behind. Only stored threads count (not demo ones).
+    const wanted = new Set(draft.findingIds);
+    const covering = (await listStoredThreads()).find(
+      (x) => x.scope === scope && x.thread.id !== id && isOpenThread(x.thread) && x.thread.findingIds.some((f) => wanted.has(f)),
+    );
+    if (covering) {
+      throw new HttpError(409, "inquiry_exists", `An open inquiry (${covering.thread.id}) already covers this finding`);
+    }
+  }
 
   if (existingApproval && isSent(existingApproval, existingThread)) {
     // Never send twice: the same approval returns the thread; different content is refused.
@@ -327,6 +350,7 @@ export async function updateStatus(
   u: { status: InquiryStatus; note?: string; recovered?: Money },
   requestedScope = "",
 ): Promise<InquiryThread> {
+  if (!isValidId(id)) throw new HttpError(404, "inquiry_not_found", "No such inquiry");
   const thread = await findThread(id, requestedScope);
   const scope = await homeScope(id, requestedScope);
   if (!thread) throw new HttpError(404, "inquiry_not_found", `No inquiry ${id}`);

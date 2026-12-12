@@ -25,7 +25,16 @@ import { approvalHash, approveAndSend, saveDraft } from "../../lib/platform/inqu
 const DEMO = "renter-demo@example.com";
 const P = { to: DEMO, subject: "Following up: December charges", body: "Please clarify the potential discrepancy." };
 
-const draft = (id: string): InquiryDraft => ({ ...loadFixture("demo.draft"), id, to: DEMO, subject: P.subject, body: P.body });
+const draft = (id: string, findingIds?: string[]): InquiryDraft => ({
+  ...loadFixture("demo.draft"),
+  id,
+  to: DEMO,
+  subject: P.subject,
+  body: P.body,
+  ...(findingIds ? { findingIds } : {}),
+});
+// A first send for a finding the parent thread does not cover (one open inquiry per finding).
+const OTHER_FINDING = ["f-2026-12-duplicate-charge"];
 const parent = (id: string, gmailThreadId?: string): InquiryThread => ({
   id,
   findingIds: ["f-2026-12-rent-mismatch"],
@@ -99,7 +108,7 @@ describe("live mode (scope '')", () => {
 
   it("only a trailing -f1 marks a follow-up: an id that merely contains it is a first send", async () => {
     await putParent(parent("inq-x", "gmail-x"), "");
-    await saveDraft(draft("inq-x-f1-extra"), "");
+    await saveDraft(draft("inq-x-f1-extra", OTHER_FINDING), "");
     await approveAndSend("inq-x-f1-extra", P, "");
     expect(lastSend().threadId).toBeUndefined();
   });
@@ -107,7 +116,7 @@ describe("live mode (scope '')", () => {
   it("the approval hash is over to/subject/body only (threadId is not part of it)", async () => {
     await putParent(parent("inq-parent-3", "gmail-parent-3"), "");
     await saveDraft(draft("inq-parent-3-f1"), "");
-    await saveDraft(draft("inq-plain-3"), "");
+    await saveDraft(draft("inq-plain-3", OTHER_FINDING), "");
     const followUp = await approveAndSend("inq-parent-3-f1", P, "");
     const first = await approveAndSend("inq-plain-3", P, "");
     expect(followUp.approvalHash).toBe(approvalHash(P));

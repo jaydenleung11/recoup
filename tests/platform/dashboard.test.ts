@@ -205,22 +205,22 @@ describe("GET /api/dashboard", () => {
   });
 
   it("is derived: a stored resolved thread with recovered cents raises confirmed savings", async () => {
-    await getStore().set("thread/inq-new-resolved", thread("inq-new-resolved", "resolved", 5000));
+    await getStore().set("thread/issues/inq-new-resolved", thread("inq-new-resolved", "resolved", 5000));
     const body = await (await get("?fixture=issues")).json();
     expect(body.confirmedSavings).toEqual(usd(23000)); // 18000 demo + 5000 stored
     expect(body.activeInquiries).toBe(2); // resolved adds no active inquiry
   });
 
   it("is derived: a stored in-flight thread raises the active inquiry count", async () => {
-    await getStore().set("thread/inq-new-sent", thread("inq-new-sent", "sent"));
+    await getStore().set("thread/issues/inq-new-sent", thread("inq-new-sent", "sent"));
     const body = await (await get("?fixture=issues")).json();
     expect(body.activeInquiries).toBe(3);
     expect(body.confirmedSavings).toEqual(usd(18000));
   });
 
   it("clean fixture has no demo threads; a stored thread still counts", async () => {
-    await getStore().set("thread/inq-clean-1", thread("inq-clean-1", "resolved", 7500));
-    await getStore().set("thread/inq-clean-2", thread("inq-clean-2", "awaiting_response"));
+    await getStore().set("thread/clean/inq-clean-1", thread("inq-clean-1", "resolved", 7500));
+    await getStore().set("thread/clean/inq-clean-2", thread("inq-clean-2", "awaiting_response"));
     const body = await (await get("?fixture=clean")).json();
     expect(body.confirmedSavings).toEqual(usd(7500));
     expect(body.activeInquiries).toBe(1);
@@ -229,7 +229,7 @@ describe("GET /api/dashboard", () => {
 
   it("a stored thread wins over the demo fixture thread with the same id", async () => {
     // demo inq-2026-10-water recovered 18000; the stored copy says 12000.
-    await getStore().set("thread/inq-2026-10-water", thread("inq-2026-10-water", "resolved", 12000));
+    await getStore().set("thread/issues/inq-2026-10-water", thread("inq-2026-10-water", "resolved", 12000));
     const body = await (await get("?fixture=issues")).json();
     expect(body.confirmedSavings).toEqual(usd(12000));
   });

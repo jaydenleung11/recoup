@@ -35,7 +35,7 @@ const patch = (id: string, fixture: string, body: unknown) =>
     ctx(id),
   );
 const approve = async (fixture: string) => {
-  await saveDraft(draft());
+  await saveDraft(draft(), fixture); // stored under the fixture the request will use (fixture routes never read plain keys)
   return approvePOST(
     new Request(url(`/api/inquiries/${draft().id}/approve`, fixture), {
       method: "POST",

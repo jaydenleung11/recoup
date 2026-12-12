@@ -2,7 +2,7 @@
 // Keys: upload/<id> = PDF bytes, upload-meta/<id> = {fileName, mimeType, kind}, extracted/<id> = ExtractionJob.
 import { randomUUID } from "node:crypto";
 import type { DocKind, ExtractedDocument } from "../contracts";
-import { HttpError, isFixtureMode } from "../errors";
+import { HttpError, dataSource, isFixtureMode } from "../errors";
 import { extractDocument } from "../extract";
 import { loadFixture } from "../fixtures";
 import { getStore } from "../store";
@@ -21,6 +21,8 @@ interface UploadMeta {
   mimeType: string;
   kind: DocKind;
   createdAt: string;
+  /** DATA_SOURCE when the upload was made; fixture-made jobs never feed an upload-mode snapshot. Absent on older records. */
+  source?: string;
 }
 
 /** Ids are server-generated UUIDs; anything else never reaches a store key. */
@@ -58,6 +60,7 @@ export async function createUpload(input: {
     mimeType: input.mimeType,
     kind: input.kind,
     createdAt: new Date().toISOString(),
+    source: dataSource(),
   };
   const job: ExtractionJob = { id, status: "processing" };
   await store.setBytes(bytesKey(id), input.bytes);
@@ -132,9 +135,17 @@ export async function triggerBackgroundExtraction(id: string): Promise<void> {
   }
 }
 
-/** Every extraction job that finished successfully (stored extracted/<id> records with a document). */
+/** Every successfully extracted document, except ones made in fixture mode (demo data). Jobs with no recorded source stay usable. */
 export async function listDoneDocuments(): Promise<ExtractedDocument[]> {
   const store = getStore();
-  const jobs = await Promise.all((await store.list("extracted/")).map((k) => store.get<ExtractionJob>(k)));
-  return jobs.flatMap((j) => (j?.status === "done" && j.document ? [j.document] : []));
+  const keys = await store.list("extracted/");
+  const docs = await Promise.all(
+    keys.map(async (k) => {
+      const job = await store.get<ExtractionJob>(k);
+      if (job?.status !== "done" || !job.document) return [];
+      const meta = await store.get<UploadMeta>(metaKey(k.slice("extracted/".length)));
+      return meta?.source === "fixture" ? [] : [job.document];
+    }),
+  );
+  return docs.flat();
 }

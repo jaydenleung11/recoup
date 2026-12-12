@@ -2,7 +2,8 @@
 import type { AuditResult, DashboardSummary, HousingSnapshot, InquiryStatus, InquiryThread, Money } from "../contracts";
 
 const usd = (cents: number): Money => ({ cents, currency: "USD" });
-const TERMINAL: InquiryStatus[] = ["resolved", "closed"];
+// A failed thread (the send failed) is not an active inquiry: nothing is outstanding with the property manager.
+const TERMINAL: InquiryStatus[] = ["resolved", "closed", "failed"];
 const PENALTY = { high: 7, medium: 4, low: 3 } as const;
 
 /** Due date one month after the latest invoice's due date (day clamped to the month length). */
