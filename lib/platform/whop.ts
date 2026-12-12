@@ -18,11 +18,16 @@ export class CheckoutUnavailable extends Error {
   }
 }
 
-/** Sandbox WhopClient authenticated with WHOP_API_KEY. Throws BillingNotConfigured when the key is missing. */
+/**
+ * Sandbox WhopClient authenticated with WHOP_API_KEY. Throws BillingNotConfigured when the key is missing, or when
+ * WHOP_ENVIRONMENT is set to anything but "sandbox": sandbox and production keys look identical, so a production
+ * client is never constructed (CLAUDE.md: keep Whop in sandbox until eligibility is confirmed).
+ */
 export function whop(): WhopClient {
+  const env = process.env.WHOP_ENVIRONMENT;
+  if (env !== undefined && env !== "" && env !== "sandbox") throw new BillingNotConfigured(["WHOP_ENVIRONMENT=sandbox"]);
   const token = process.env.WHOP_API_KEY;
   if (!token) throw new BillingNotConfigured(["WHOP_API_KEY"]);
-  // Always sandbox until Whop eligibility is confirmed (CLAUDE.md).
   return new WhopClient({ token, environment: WhopEnvironment.Sandbox });
 }
 
