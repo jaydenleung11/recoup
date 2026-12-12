@@ -1,0 +1,354 @@
+{
+  "source": "fixture",
+  "fetchedAt": "2026-12-11T12:00:00Z",
+  "lease": {
+    "id": "lease-demo-001",
+    "startDate": "2026-01-01",
+    "endDate": "2026-12-31",
+    "monthlyRent": {
+      "cents": 250000,
+      "currency": "USD"
+    },
+    "rentSource": {
+      "provenance": "fixture",
+      "doc": "demo-lease.pdf",
+      "section": "Section 3.1",
+      "page": 2,
+      "excerpt": "Monthly base rent shall be $2,500 through December 2026."
+    },
+    "fees": [
+      {
+        "id": "fee-amenity",
+        "description": "Amenity fee",
+        "amount": {
+          "cents": 5000,
+          "currency": "USD"
+        },
+        "source": {
+          "provenance": "fixture",
+          "doc": "demo-lease.pdf",
+          "section": "Section 4.2",
+          "page": 3,
+          "excerpt": "Tenant shall pay a monthly amenity fee of $50."
+        }
+      },
+      {
+        "id": "fee-pet",
+        "description": "Pet rent",
+        "amount": {
+          "cents": 2500,
+          "currency": "USD"
+        },
+        "source": {
+          "provenance": "fixture",
+          "doc": "demo-lease.pdf",
+          "section": "Section 4.3",
+          "page": 3,
+          "excerpt": "Pet rent of $25 per month applies for one approved pet."
+        }
+      }
+    ],
+    "concessions": [],
+    "lateFee": {
+      "amount": {
+        "cents": 5000,
+        "currency": "USD"
+      },
+      "dueDay": 1,
+      "graceDays": 4,
+      "source": {
+        "provenance": "fixture",
+        "doc": "demo-lease.pdf",
+        "section": "Section 5.1",
+        "page": 4,
+        "excerpt": "Rent is due on the 1st. A $50 late fee applies if rent is not received within 4 days of the due date."
+      }
+    },
+    "managerEmail": "manager@demo-property.example",
+    "provenance": "fixture"
+  },
+  "autopayEnabled": true,
+  "payments": [
+    {
+      "id": "pay-2026-09",
+      "amount": {
+        "cents": 267100,
+        "currency": "USD"
+      },
+      "dueDate": "2026-09-01",
+      "paidAt": "2026-09-01T09:00:00Z",
+      "method": "autopay"
+    },
+    {
+      "id": "pay-2026-10",
+      "amount": {
+        "cents": 267900,
+        "currency": "USD"
+      },
+      "dueDate": "2026-10-01",
+      "paidAt": "2026-10-01T09:00:00Z",
+      "method": "autopay"
+    },
+    {
+      "id": "pay-2026-11",
+      "amount": {
+        "cents": 267500,
+        "currency": "USD"
+      },
+      "dueDate": "2026-11-01",
+      "paidAt": "2026-11-01T09:00:00Z",
+      "method": "autopay"
+    },
+    {
+      "id": "pay-2026-12",
+      "amount": {
+        "cents": 305000,
+        "currency": "USD"
+      },
+      "dueDate": "2026-12-01",
+      "paidAt": "2026-12-01T09:00:00Z",
+      "method": "autopay"
+    }
+  ],
+  "invoices": [
+    {
+      "id": "inv-2026-09",
+      "period": "2026-09",
+      "postedAt": "2026-08-25T12:00:00Z",
+      "dueDate": "2026-09-01",
+      "total": {
+        "cents": 267100,
+        "currency": "USD"
+      },
+      "lines": [
+        {
+          "id": "inv-2026-09-rent",
+          "description": "Base rent",
+          "amount": {
+            "cents": 250000,
+            "currency": "USD"
+          },
+          "category": "rent"
+        },
+        {
+          "id": "inv-2026-09-amenity",
+          "description": "Amenity fee",
+          "amount": {
+            "cents": 5000,
+            "currency": "USD"
+          },
+          "category": "fee"
+        },
+        {
+          "id": "inv-2026-09-pet",
+          "description": "Pet rent",
+          "amount": {
+            "cents": 2500,
+            "currency": "USD"
+          },
+          "category": "fee"
+        },
+        {
+          "id": "inv-2026-09-water",
+          "description": "Water",
+          "amount": {
+            "cents": 9600,
+            "currency": "USD"
+          },
+          "category": "utility",
+          "utilityKind": "water"
+        }
+      ],
+      "source": {
+        "provenance": "fixture",
+        "doc": "demo-invoice-2026-09.pdf"
+      }
+    },
+    {
+      "id": "inv-2026-10",
+      "period": "2026-10",
+      "postedAt": "2026-09-25T12:00:00Z",
+      "dueDate": "2026-10-01",
+      "total": {
+        "cents": 267900,
+        "currency": "USD"
+      },
+      "lines": [
+        {
+          "id": "inv-2026-10-rent",
+          "description": "Base rent",
+          "amount": {
+            "cents": 250000,
+            "currency": "USD"
+          },
+          "category": "rent"
+        },
+        {
+          "id": "inv-2026-10-amenity",
+          "description": "Amenity fee",
+          "amount": {
+            "cents": 5000,
+            "currency": "USD"
+          },
+          "category": "fee"
+        },
+        {
+          "id": "inv-2026-10-pet",
+          "description": "Pet rent",
+          "amount": {
+            "cents": 2500,
+            "currency": "USD"
+          },
+          "category": "fee"
+        },
+        {
+          "id": "inv-2026-10-water",
+          "description": "Water",
+          "amount": {
+            "cents": 10400,
+            "currency": "USD"
+          },
+          "category": "utility",
+          "utilityKind": "water"
+        }
+      ],
+      "source": {
+        "provenance": "fixture",
+        "doc": "demo-invoice-2026-10.pdf"
+      }
+    },
+    {
+      "id": "inv-2026-11",
+      "period": "2026-11",
+      "postedAt": "2026-10-25T12:00:00Z",
+      "dueDate": "2026-11-01",
+      "total": {
+        "cents": 267500,
+        "currency": "USD"
+      },
+      "lines": [
+        {
+          "id": "inv-2026-11-rent",
+          "description": "Base rent",
+          "amount": {
+            "cents": 250000,
+            "currency": "USD"
+          },
+          "category": "rent"
+        },
+        {
+          "id": "inv-2026-11-amenity",
+          "description": "Amenity fee",
+          "amount": {
+            "cents": 5000,
+            "currency": "USD"
+          },
+          "category": "fee"
+        },
+        {
+          "id": "inv-2026-11-pet",
+          "description": "Pet rent",
+          "amount": {
+            "cents": 2500,
+            "currency": "USD"
+          },
+          "category": "fee"
+        },
+        {
+          "id": "inv-2026-11-water",
+          "description": "Water",
+          "amount": {
+            "cents": 10000,
+            "currency": "USD"
+          },
+          "category": "utility",
+          "utilityKind": "water"
+        }
+      ],
+      "source": {
+        "provenance": "fixture",
+        "doc": "demo-invoice-2026-11.pdf"
+      }
+    },
+    {
+      "id": "inv-2026-12",
+      "period": "2026-12",
+      "postedAt": "2026-12-06T12:00:00Z",
+      "dueDate": "2026-12-01",
+      "total": {
+        "cents": 310000,
+        "currency": "USD"
+      },
+      "lines": [
+        {
+          "id": "inv-2026-12-rent",
+          "description": "Base rent",
+          "amount": {
+            "cents": 260000,
+            "currency": "USD"
+          },
+          "category": "rent"
+        },
+        {
+          "id": "inv-2026-12-amenity",
+          "description": "Amenity fee",
+          "amount": {
+            "cents": 5000,
+            "currency": "USD"
+          },
+          "category": "fee"
+        },
+        {
+          "id": "inv-2026-12-amenity-2",
+          "description": "Amenity fee",
+          "amount": {
+            "cents": 5000,
+            "currency": "USD"
+          },
+          "category": "fee"
+        },
+        {
+          "id": "inv-2026-12-pet",
+          "description": "Pet rent",
+          "amount": {
+            "cents": 2500,
+            "currency": "USD"
+          },
+          "category": "fee"
+        },
+        {
+          "id": "inv-2026-12-late",
+          "description": "Late fee",
+          "amount": {
+            "cents": 5000,
+            "currency": "USD"
+          },
+          "category": "fee"
+        },
+        {
+          "id": "inv-2026-12-admin",
+          "description": "Administrative fee",
+          "amount": {
+            "cents": 4500,
+            "currency": "USD"
+          },
+          "category": "fee"
+        },
+        {
+          "id": "inv-2026-12-water",
+          "description": "Water",
+          "amount": {
+            "cents": 28000,
+            "currency": "USD"
+          },
+          "category": "utility",
+          "utilityKind": "water"
+        }
+      ],
+      "source": {
+        "provenance": "fixture",
+        "doc": "demo-invoice-2026-12.pdf"
+      }
+    }
+  ]
+}

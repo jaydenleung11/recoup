@@ -1,0 +1,10 @@
+{
+  "id": "draft-2026-12-rent",
+  "findingIds": ["f-2026-12-rent-mismatch"],
+  "to": "manager@demo-property.example",
+  "subject": "Clarification regarding December rent charges",
+  "body": "Hello,\n\nMy lease (Section 3.1) sets my monthly base rent at $2,500 through December 2026, but my December invoice shows a base rent charge of $2,600, a difference of $100. Could you please clarify this charge and, if appropriate, correct it on my account?\n\nThank you,\nAlex Demo",
+  "explanation": "The December invoice charges $2,600 base rent, while lease Section 3.1 sets $2,500. The $100 difference is a potential discrepancy worth asking about.",
+  "groundedOk": true,
+  "generatedBy": "template"
+}

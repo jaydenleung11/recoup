@@ -1,0 +1,172 @@
+{
+  "status": "clean",
+  "source": "fixture",
+  "generatedAt": "2026-12-11T12:00:00Z",
+  "findings": [],
+  "months": [
+    {
+      "period": "2026-09",
+      "rent": {
+        "cents": 250000,
+        "currency": "USD"
+      },
+      "fees": {
+        "cents": 7500,
+        "currency": "USD"
+      },
+      "utilities": {
+        "cents": 9600,
+        "currency": "USD"
+      },
+      "concessions": {
+        "cents": 0,
+        "currency": "USD"
+      },
+      "expected": {
+        "cents": 267100,
+        "currency": "USD"
+      },
+      "actual": {
+        "cents": 267100,
+        "currency": "USD"
+      },
+      "discrepancy": {
+        "cents": 0,
+        "currency": "USD"
+      }
+    },
+    {
+      "period": "2026-10",
+      "rent": {
+        "cents": 250000,
+        "currency": "USD"
+      },
+      "fees": {
+        "cents": 7500,
+        "currency": "USD"
+      },
+      "utilities": {
+        "cents": 10400,
+        "currency": "USD"
+      },
+      "concessions": {
+        "cents": 0,
+        "currency": "USD"
+      },
+      "expected": {
+        "cents": 267900,
+        "currency": "USD"
+      },
+      "actual": {
+        "cents": 267900,
+        "currency": "USD"
+      },
+      "discrepancy": {
+        "cents": 0,
+        "currency": "USD"
+      }
+    },
+    {
+      "period": "2026-11",
+      "rent": {
+        "cents": 250000,
+        "currency": "USD"
+      },
+      "fees": {
+        "cents": 7500,
+        "currency": "USD"
+      },
+      "utilities": {
+        "cents": 10000,
+        "currency": "USD"
+      },
+      "concessions": {
+        "cents": 0,
+        "currency": "USD"
+      },
+      "expected": {
+        "cents": 267500,
+        "currency": "USD"
+      },
+      "actual": {
+        "cents": 267500,
+        "currency": "USD"
+      },
+      "discrepancy": {
+        "cents": 0,
+        "currency": "USD"
+      }
+    },
+    {
+      "period": "2026-12",
+      "rent": {
+        "cents": 250000,
+        "currency": "USD"
+      },
+      "fees": {
+        "cents": 7500,
+        "currency": "USD"
+      },
+      "utilities": {
+        "cents": 10100,
+        "currency": "USD"
+      },
+      "concessions": {
+        "cents": 0,
+        "currency": "USD"
+      },
+      "expected": {
+        "cents": 267600,
+        "currency": "USD"
+      },
+      "actual": {
+        "cents": 267600,
+        "currency": "USD"
+      },
+      "discrepancy": {
+        "cents": 0,
+        "currency": "USD"
+      }
+    }
+  ],
+  "totalPotential": {
+    "cents": 0,
+    "currency": "USD"
+  },
+  "confirmedSavings": {
+    "cents": 0,
+    "currency": "USD"
+  },
+  "checked": [
+    {
+      "rule": "rent_mismatch.v1",
+      "label": "Rent matches the lease",
+      "passed": true
+    },
+    {
+      "rule": "duplicate_charge.v1",
+      "label": "No duplicate charges",
+      "passed": true
+    },
+    {
+      "rule": "late_fee_on_time.v1",
+      "label": "No late fees on on-time payments",
+      "passed": true
+    },
+    {
+      "rule": "unexplained_fee.v1",
+      "label": "Every fee is documented in the lease",
+      "passed": true
+    },
+    {
+      "rule": "missing_concession.v1",
+      "label": "Lease concessions are applied",
+      "passed": true
+    },
+    {
+      "rule": "utility_anomaly.v1",
+      "label": "Utilities within normal range",
+      "passed": true
+    }
+  ]
+}

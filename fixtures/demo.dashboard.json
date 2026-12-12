@@ -1,0 +1,99 @@
+{
+  "totalHousingSpendYtd": {
+    "cents": 1112500,
+    "currency": "USD"
+  },
+  "currentMonth": {
+    "period": "2026-12",
+    "rent": {
+      "cents": 250000,
+      "currency": "USD"
+    },
+    "fees": {
+      "cents": 7500,
+      "currency": "USD"
+    },
+    "utilities": {
+      "cents": 10000,
+      "currency": "USD"
+    },
+    "concessions": {
+      "cents": 0,
+      "currency": "USD"
+    },
+    "expected": {
+      "cents": 267500,
+      "currency": "USD"
+    },
+    "actual": {
+      "cents": 310000,
+      "currency": "USD"
+    },
+    "discrepancy": {
+      "cents": 42500,
+      "currency": "USD"
+    }
+  },
+  "monthlyRent": {
+    "cents": 250000,
+    "currency": "USD"
+  },
+  "potentialOvercharges": {
+    "cents": 42500,
+    "currency": "USD"
+  },
+  "confirmedSavings": {
+    "cents": 18000,
+    "currency": "USD"
+  },
+  "activeInquiries": 2,
+  "nextPaymentDue": "2027-01-01",
+  "trend": [
+    {
+      "period": "2026-09",
+      "actual": {
+        "cents": 267100,
+        "currency": "USD"
+      },
+      "expected": {
+        "cents": 267100,
+        "currency": "USD"
+      }
+    },
+    {
+      "period": "2026-10",
+      "actual": {
+        "cents": 267900,
+        "currency": "USD"
+      },
+      "expected": {
+        "cents": 267900,
+        "currency": "USD"
+      }
+    },
+    {
+      "period": "2026-11",
+      "actual": {
+        "cents": 267500,
+        "currency": "USD"
+      },
+      "expected": {
+        "cents": 267500,
+        "currency": "USD"
+      }
+    },
+    {
+      "period": "2026-12",
+      "actual": {
+        "cents": 310000,
+        "currency": "USD"
+      },
+      "expected": {
+        "cents": 267500,
+        "currency": "USD"
+      }
+    }
+  ],
+  "rentScore": 72,
+  "streakMonths": 4
+}
