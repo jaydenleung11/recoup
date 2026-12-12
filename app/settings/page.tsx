@@ -1,5 +1,6 @@
 "use client";
 
+import { Appearance } from "@/components/appearance";
 import Link from "next/link";
 import { useState } from "react";
 import { RotateCcw } from "lucide-react";
@@ -34,6 +35,7 @@ export default function SettingsPage() {
           <h1 className="page-title">Settings</h1>
         </div>
       </header>
+      <Appearance />
       {demo && (
         <section className="panel stack">
           <h2>Sample audits</h2>

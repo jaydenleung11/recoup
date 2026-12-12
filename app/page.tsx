@@ -1,50 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { Brand } from "@/components/app-shell";
 import {
   CircleCheck,
   FileCheck2,
   Layers2,
   ScanLine,
-  Pause,
-  Play,
   Menu,
   X,
   LockKeyhole,
   Plus,
-  MessageSquareText,
-  FileText,
-  ScanSearch,
   Landmark,
   ReceiptText,
 } from "lucide-react";
 import audit from "@/fixtures/demo.audit.json";
 import clean from "@/fixtures/clean.audit.json";
 import { formatMoney } from "@/lib/api";
-import { AuditTour, AuditPoints } from "@/components/demo-tour";
+import { Canopy } from "@/components/canopy";
+import { BillChallenge } from "@/components/bill-challenge";
+import { AuditTour } from "@/components/demo-tour";
 import { MotionNumber } from "@/components/motion-number";
 import "./compute.css";
+import { PaperDemo } from "@/components/paper-demo";
 
 const demo = "/dashboard?fixture=issues";
-const steps = [
-  [
-    FileText,
-    "Start with your lease",
-    "Recoup reads the rent, recurring fees, discounts and grace period in your lease.",
-  ],
-  [
-    ScanSearch,
-    "Compare each charge",
-    "Six checks compare the bill with those terms and your payment history. Open any flag to inspect the numbers.",
-  ],
-  [
-    MessageSquareText,
-    "Ask for clarification",
-    "Turn a finding into a draft for your property manager. Edit the message, send it yourself and track the response.",
-  ],
-] as const;
 const questions = [
   [
     "What does Recoup check?",
@@ -65,46 +46,6 @@ const questions = [
 ];
 const money = (amount: { cents: number; currency: string }) =>
   formatMoney({ cents: amount.cents, currency: "USD" }).replace(/\.00$/, "");
-function Bloom({ open }: { open: (i: number) => void }) {
-  const art = useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = useState(false);
-  return (
-    <div
-      className="bloom"
-      ref={art}
-      data-paused={paused}
-      onPointerMove={(event) => {
-        if (paused || event.pointerType !== "mouse") return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        art.current?.style.setProperty("--glow-x", event.clientX - rect.x + "px");
-        art.current?.style.setProperty("--glow-y", event.clientY - rect.y + "px");
-        art.current?.style.setProperty("--wind", ((event.clientX - rect.x) / rect.width - 0.5) * 65 + "px");
-      }}
-    >
-      <div className="petals" aria-hidden="true">
-        {Array.from({ length: 50 }, (_, i) => (
-          <i
-            key={i}
-            style={{
-              left: ((i * 37) % 96) + 2 + "%",
-              top: ((i * 27) % 67) + 7 + "%",
-              animationDelay: -((i * 3.29) % 10) + "s",
-              animationDuration: 8 + (i % 6) + "s",
-            }}
-          />
-        ))}
-      </div>
-      <AuditPoints open={open} />
-      <button
-        className="motion-control"
-        onClick={() => setPaused(!paused)}
-        aria-label={paused ? "Play animation" : "Pause animation"}
-      >
-        {paused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
-      </button>
-    </div>
-  );
-}
 function Sample() {
   const [isClean, setClean] = useState(false);
   const report = isClean ? clean : audit,
@@ -186,6 +127,7 @@ function Sample() {
   );
 }
 export default function Home() {
+  const [challenge, setChallenge] = useState(false);
   const [tour, setTour] = useState<number>();
   const [menu, setMenu] = useState(false);
   return (
@@ -242,7 +184,7 @@ export default function Home() {
               Read-only access. You decide what gets sent.
             </div>
           </div>
-          <Bloom open={setTour} />
+          <Canopy open={setTour} playChallenge={() => setChallenge(true)} />
         </section>
       </div>
       <section className="section" id="how">
@@ -252,15 +194,7 @@ export default function Home() {
           <br />
           <em>Checking it should be too.</em>
         </h2>
-        <div className="howgrid">
-          {steps.map(([Icon, title, body]) => (
-            <div key={title}>
-              <Icon size={28} strokeWidth={1.5} />
-              <h3>{title}</h3>
-              <p>{body}</p>
-            </div>
-          ))}
-        </div>
+        <PaperDemo />
       </section>
       <Sample />
       <section id="pricing" className="section">
@@ -312,6 +246,7 @@ export default function Home() {
         </div>
       </section>
       {tour !== undefined && <AuditTour initial={tour} close={() => setTour(undefined)} />}
+      {challenge && <BillChallenge close={() => setChallenge(false)} />}
       <footer>
         <Brand />
         <Link href="/connect" className="cluster">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Skyline } from "./skyline";
 import Link from "next/link";
 import { Check, Building2, Plus, ExternalLink, MapPin } from "lucide-react";
 import { useApi } from "@/components/use-api";
@@ -96,6 +97,14 @@ function Market() {
         </div>
       </div>
 
+      <Skyline
+        apartments={listings}
+        current={currentRent}
+        median={medianAsking}
+        active={active}
+        select={setSelected}
+        name={title}
+      />
       <div className="panel stack">
         <div className="cluster justify-between">
           <div>

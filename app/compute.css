@@ -138,7 +138,7 @@ footer a:hover {
   right: 0;
   inset-block: 0;
   width: min(65vw, 1180px);
-  background: url(/recoup-bloom.webp) no-repeat 55% 58% / cover;
+
   mask-image: linear-gradient(90deg, transparent, black 32%);
   z-index: 0;
 }
@@ -147,71 +147,6 @@ footer a:hover {
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg, #030303b0, transparent 18%, transparent 84%, #030303 100%);
-}
-.petals {
-  position: absolute;
-  inset: 0;
-  transform: translateX(var(--wind, 0));
-  transition: transform 2s ease-out;
-}
-.petals i {
-  position: absolute;
-  background: #ffb4c9;
-  box-shadow: 0 0 10px #ff5379;
-  width: 5px;
-  height: 3px;
-  border-radius: 0 80% 0 80%;
-  animation: drift 10s infinite linear;
-}
-.petals i:nth-child(3n) {
-  width: 9px;
-  height: 6px;
-  filter: blur(2px);
-}
-.petals i:nth-child(5n) {
-  width: 3px;
-  height: 3px;
-}
-@keyframes drift {
-  0% {
-    opacity: 0;
-    transform: translate(4vw, -10vh) rotate(0);
-  }
-  20% {
-    opacity: 0.9;
-  }
-  50% {
-    transform: translate(-7vw, 9vh) rotate(160deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-13vw, 35vh) rotate(420deg);
-  }
-}
-.bloom[data-paused="true"] i {
-  animation-play-state: paused;
-}
-.motion-control {
-  position: absolute;
-  bottom: 5%;
-  right: var(--gutter);
-  border: 1px solid #ffffff4d;
-  background: #120a0c88;
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  backdrop-filter: blur(10px);
-}
-.motion-control:hover {
-  background: #362529;
-}
-@media (prefers-reduced-motion: reduce) {
-  .motion-control,
-  .petals {
-    display: none;
-  }
 }
 .recoup-home .section {
   padding: clamp(72px, 8vw, 130px) var(--gutter);
@@ -232,7 +167,6 @@ footer a:hover {
 .recoup-home .section .eyebrow {
   margin: 0 0 22px;
 }
-.howgrid,
 .sample-grid,
 .pricegrid,
 #faq {
@@ -241,23 +175,11 @@ footer a:hover {
   gap: 5vw;
   margin-top: 58px;
 }
-.howgrid > div {
-  border-top: 1px solid var(--line);
-  padding-top: 32px;
-}
-.howgrid svg {
-  color: var(--pink);
-  margin-bottom: 30px;
-}
-.howgrid p,
 .lines p,
 .pricegrid p {
   color: var(--muted);
   line-height: 1.65;
   font-size: 1.05rem;
-}
-.howgrid p {
-  margin-top: 10px;
 }
 #sample {
   background: linear-gradient(120deg, #1d1016, #0b080a 60%);
@@ -446,9 +368,6 @@ footer a:hover {
   #faq {
     grid-template-columns: 1fr;
   }
-  .howgrid {
-    gap: 3vw;
-  }
   .hero-copy .btn {
     font-size: 0.95rem;
     min-height: 48px;
@@ -504,18 +423,10 @@ footer a:hover {
     background-position: 46% 65%;
     mask-image: linear-gradient(transparent, black 18%, black 87%, transparent);
   }
-  .motion-control {
-    bottom: 12%;
-    right: 12vw;
-  }
-  .howgrid,
   .pricegrid {
     grid-template-columns: 1fr;
     margin-top: 36px;
     gap: 24px;
-  }
-  .howgrid svg {
-    margin-bottom: 16px;
   }
   .sample-grid {
     margin-top: 26px;
@@ -592,7 +503,11 @@ footer a:hover {
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.5s;
-  background: radial-gradient(circle 160px at var(--glow-x, 60%) var(--glow-y, 45%), #ffc0d035, transparent);
+  background: radial-gradient(
+    circle 160px at var(--glow-x, 60%) var(--glow-y, 45%),
+    color-mix(in srgb, var(--pink) 22%, transparent),
+    transparent
+  );
   mix-blend-mode: screen;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -990,7 +905,6 @@ footer a:hover {
   @supports (animation-timeline: view()) {
     .recoup-home .section > h2,
     .pricegrid > .panel,
-    .howgrid > div,
     .statement {
       animation: lift-in both linear;
       animation-timeline: view();

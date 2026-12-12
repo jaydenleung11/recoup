@@ -15,6 +15,16 @@
   background: #211921;
 }
 .audit-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.audit-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     linear-gradient(90deg, #200f17 1%, #240f17ef 28%, #1b0b150a 90%),
     linear-gradient(0deg, #180e13ee, transparent 70%),
@@ -134,7 +144,7 @@
   }
 }
 @media (max-width: 560px) {
-  .audit-cover {
+  .audit-cover::before {
     background-size: cover, cover, cover;
   }
   .bill-details {
@@ -321,4 +331,11 @@
   .review-nav .chip {
     padding-inline: 8px;
   }
+}
+
+html[data-sky="1"] .audit-cover::before {
+  filter: hue-rotate(-155deg);
+}
+html[data-sky="2"] .audit-cover::before {
+  filter: hue-rotate(52deg);
 }

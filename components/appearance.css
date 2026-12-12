@@ -1,0 +1,288 @@
+html.dark[data-sky="1"] {
+  --pink: #a8eaff;
+  --surface: #11171e;
+  --line: #2e3947;
+  --muted: #b5bdc7;
+  --wash: #3c81ad;
+  --flare: #6345aa;
+}
+html.dark[data-sky="2"] {
+  --pink: #ffd499;
+  --surface: #191411;
+  --line: #40342c;
+  --muted: #cbbeb6;
+  --wash: #e68137;
+  --flare: #cb3c64;
+}
+html.dark[data-sky] .workspace {
+  isolation: isolate;
+  position: relative;
+  background: radial-gradient(
+    ellipse 65% 580px at 20% -120px,
+    color-mix(in srgb, var(--wash, #d5497d) 24%, transparent),
+    transparent
+  );
+}
+.workspace:before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 52% 62% at 90% 10%,
+      color-mix(in srgb, var(--flare, #8740b3) 15%, transparent),
+      transparent
+    ),
+    radial-gradient(ellipse 46% 66% at 58% 85%, color-mix(in srgb, var(--wash, #d5497d) 9%, transparent), transparent);
+}
+.theme-picks {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.theme-picks button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 176px;
+  padding: 28px 16px;
+  border-radius: 15px;
+  background: #090910;
+  border: 1px solid #ffffff23;
+  transition:
+    transform 0.3s,
+    background 0.3s;
+}
+.theme-picks button span {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--choice);
+  box-shadow: 0 0 20px var(--choice);
+}
+.theme-picks button:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    ellipse at 95% 148%,
+    transparent 0 8px,
+    color-mix(in srgb, var(--choice) 40%, transparent) 9px 10px
+  );
+  mask-image: linear-gradient(to right, transparent 16%, black);
+}
+.theme-picks button:hover {
+  transform: translateY(-3px);
+}
+.theme-picks button[aria-pressed="true"] {
+  color: var(--choice);
+  border-color: var(--choice);
+  background: color-mix(in srgb, var(--choice) 11%, #0a0a10);
+}
+.theme-picks svg {
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: none;
+  }
+  ::view-transition-new(root) {
+    animation: iris 0.64s cubic-bezier(0.16, 0.68, 0.23, 1);
+  }
+  .workspace:before {
+    animation: sky-drift 13s ease infinite alternate;
+  }
+  .workpage .panel,
+  .pricegrid .panel,
+  .statement {
+    position: relative;
+    transition:
+      border-color 0.35s,
+      box-shadow 0.35s;
+  }
+  .workpage .panel:after,
+  .pricegrid .panel:after,
+  .statement:after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      290px circle at var(--spot-x, 0) var(--spot-y, 0),
+      color-mix(in srgb, var(--pink) 8%, transparent),
+      transparent
+    );
+    opacity: 0;
+    transition: opacity 0.27s;
+  }
+  @media (hover: hover) {
+    .workpage .panel:hover:after,
+    .pricegrid .panel:hover:after,
+    .statement:hover:after {
+      opacity: 1;
+    }
+    .workpage .panel:hover,
+    .pricegrid .panel:hover,
+    .statement:hover {
+      border-color: color-mix(in srgb, var(--pink) 38%, transparent);
+      box-shadow: 0 15px 38px #0002;
+    }
+  }
+  .btn,
+  .chip,
+  .appbar nav a,
+  .seg button {
+    position: relative;
+    overflow: hidden;
+  }
+  .tap-wave {
+    display: block;
+    pointer-events: none;
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    background: #fff8;
+    border-radius: 50%;
+    translate: -50% -50%;
+    animation: tap 0.55s ease-out forwards;
+  }
+  .workpage:before {
+    content: "";
+    position: fixed;
+    top: 76px;
+    left: 0;
+    z-index: 22;
+    background: linear-gradient(to right, transparent, var(--pink), white);
+    width: 55vw;
+    height: 2px;
+    box-shadow: 0 2px 12px var(--pink);
+    animation: cross-nav 0.62s cubic-bezier(0.3, 0.6, 0.2, 1) both;
+    pointer-events: none;
+  }
+  .workpage .panel:not(.audit-cover),
+  .workpage .page-title {
+    animation: page-lift 0.46s cubic-bezier(0.21, 0.7, 0.32, 1) backwards;
+  }
+  .workpage .panel:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .workpage .panel:nth-child(3) {
+    animation-delay: 0.11s;
+  }
+  .workpage .panel:nth-child(4) {
+    animation-delay: 0.14s;
+  }
+  .workpage .rp-bars span {
+    transform-origin: left;
+    animation: meter-fill 0.72s cubic-bezier(0.19, 0.72, 0.22, 1) backwards;
+    transition: width 0.45s;
+  }
+  .workpage .rp-bars > div:nth-child(2) span {
+    animation-delay: 0.09s;
+  }
+  .workpage .rp-bars > div:nth-child(3) span {
+    animation-delay: 0.18s;
+  }
+  .rp-selected,
+  .workpage ol[aria-live] li,
+  .mail-thread,
+  .compose-body {
+    animation: lift-in 0.34s ease-out backwards;
+  }
+  .mail-thread {
+    transition:
+      background 0.24s,
+      padding 0.3s;
+  }
+  .mail-thread:hover {
+    background: color-mix(in srgb, var(--pink) 5%, transparent);
+    padding-inline: 12px;
+  }
+  .mail-thread:hover svg {
+    rotate: -8deg;
+  }
+  .workpage ol[aria-live] li:first-child svg {
+    animation: stamp-in 0.58s cubic-bezier(0.31, 0.9, 0.41, 1.6) backwards;
+  }
+  .workpage ol[aria-live] li:nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .workpage ol[aria-live] li:nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  .workpage ol[aria-live] li:nth-child(4) {
+    animation-delay: 0.24s;
+  }
+  .letter-review {
+    transform-origin: top;
+    animation: letter-flip 0.56s cubic-bezier(0.24, 0.77, 0.24, 1) backwards;
+  }
+  @media (max-width: 990px) {
+    .workpage:before {
+      top: 67px;
+    }
+  }
+}
+@keyframes letter-flip {
+  from {
+    opacity: 0;
+    transform: perspective(760px) rotateX(-28deg);
+  }
+}
+@keyframes stamp-in {
+  from {
+    scale: 0.2;
+    rotate: -45deg;
+  }
+}
+@keyframes sky-drift {
+  to {
+    transform: translate(-11vw, 13vh) scale(1.2);
+  }
+}
+@keyframes tap {
+  to {
+    transform: scale(26);
+    opacity: 0;
+  }
+}
+@keyframes page-lift {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.988);
+  }
+}
+@keyframes cross-nav {
+  from {
+    translate: -100%;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    translate: 192%;
+    opacity: 0;
+  }
+}
+@keyframes meter-fill {
+  from {
+    transform: scaleX(0.01);
+  }
+}
+@keyframes iris {
+  from {
+    clip-path: circle(0 at var(--origin-x) var(--origin-y));
+  }
+  to {
+    clip-path: circle(150vmax at var(--origin-x) var(--origin-y));
+  }
+}

@@ -58,9 +58,9 @@ export default function InquiriesPage() {
             const last = t.events.at(-1);
             return (
               <Link
-                key={t.id}
+                key={t.id + filter}
                 href={`/inquiries/${encodeURIComponent(t.id)}${q}`}
-                className="group grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-5 gap-y-3 items-center py-6 border-t border-[var(--line)]"
+                className="mail-thread group grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-5 gap-y-3 items-center py-6 border-t border-[var(--line)]"
               >
                 <span className="hidden sm:grid place-items-center size-12 bg-white/5 rounded-full text-[var(--pink)] group-hover:bg-pink-300/10">
                   <Mail size={20} />

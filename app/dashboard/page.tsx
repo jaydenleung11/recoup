@@ -9,8 +9,7 @@ import {
   Flame,
   Mail,
   Share2,
-  Download,
-  Copy,
+  ChartPie,
   PiggyBank,
   House,
   Layers,
@@ -28,6 +27,8 @@ import { useDemo } from "@/components/app-shell";
 import { InquiryPending, mergeDemoInquiries, isActiveInquiry } from "@/components/inquiry-kit";
 import { currency, dateLabel, Overlay } from "@/components/evidence";
 import { MotionNumber } from "@/components/motion-number";
+import { ShareCard } from "./share-card";
+import { CreditLab } from "@/components/credit-lab";
 import { Review } from "./review";
 import "./overview.css";
 
@@ -39,38 +40,6 @@ const icons = {
   utility_anomaly: Droplets,
   missing_concession: Tag,
 };
-function shareImage(title: string, label: string, details: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1200;
-  canvas.height = 630;
-  const ctx = canvas.getContext("2d")!;
-  const gradient = ctx.createLinearGradient(0, 500, 1200, 0);
-  gradient.addColorStop(0, "#0c090a");
-  gradient.addColorStop(1, "#612e42");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 1200, 630);
-  for (let i = 0; i < 24; i++) {
-    ctx.strokeStyle = "#ffabc53a";
-    ctx.beginPath();
-    ctx.arc(1150, 150, 80 + i * 17, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.fillStyle = "white";
-  ctx.font = "500 46px Geist";
-  ctx.fillText("Recoup", 74, 102);
-  ctx.font = "30px GeistMono";
-  ctx.fillText(label, 74, 240);
-  ctx.font = "italic 92px Newsreader";
-  ctx.fillStyle = "#ffc0d0";
-  ctx.fillText(title, 74, 384, 1080);
-  ctx.font = "36px Geist";
-  ctx.fillStyle = "white";
-  ctx.fillText(details, 74, 523, 1080);
-  const a = document.createElement("a");
-  a.href = canvas.toDataURL();
-  a.download = "recoup-audit.png";
-  a.click();
-}
 function Trend({ summary, select }: { summary: DashboardSummary; select: (s: string) => void }) {
   const data = summary.trend.map((m) => ({
     name: dateLabel(m.period, true),
@@ -158,6 +127,7 @@ function Report({
   const [finding, setFinding] = useState<Finding>();
   const [hidden, hide] = useState(dismissed);
   const [showHidden, setShowHidden] = useState(false);
+  const [lab, setLab] = useState(false);
   const [share, setShare] = useState(false);
   const [breakdown, setBreakdown] = useState(false);
   const month = audit.months.find((m) => m.period === period) ?? summary.currentMonth;
@@ -239,6 +209,12 @@ function Report({
           <section className="panel month-result" key={period}>
             <div className="page-head">
               <h2>{all.length ? "Flagged charges" : "Clean bill of health"}</h2>
+              {!!all.length && (
+                <button className="btn secondary" onClick={() => setLab(true)}>
+                  <ChartPie size={17} color="var(--pink)" />
+                  Simulate credits
+                </button>
+              )}
               {hideCount > 0 && (
                 <button className="chip" onClick={() => setShowHidden(!showHidden)}>
                   {showHidden ? "Hide dismissed" : "Show dismissed (" + hideCount + ")"}
@@ -347,33 +323,14 @@ function Report({
       {finding && (
         <Review items={visible} initial={finding} toggle={toggle} hidden={hidden} close={() => setFinding(undefined)} />
       )}
+      {lab && (
+        <Overlay label="Credit simulator" close={() => setLab(false)}>
+          <CreditLab findings={all} billed={month.actual} />
+        </Overlay>
+      )}
       {share && (
         <Overlay label="Share your audit" close={() => setShare(false)}>
-          <section className="audit-cover panel stack">
-            <p className="eyebrow">{label}</p>
-            <h2>{headline}</h2>
-            <p>{details}</p>
-          </section>
-          <div className="cluster">
-            <button className="btn" onClick={() => shareImage(headline, label, details)}>
-              <Download size={17} />
-              Save image
-            </button>
-            <button
-              className="btn secondary"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(["Recoup", label, headline, details].join("\n"));
-                  toast.success("Summary copied");
-                } catch {
-                  toast.error("Clipboard unavailable. Select and copy the summary above.");
-                }
-              }}
-            >
-              <Copy size={17} />
-              Copy summary
-            </button>
-          </div>
+          <ShareCard headline={headline} label={label} details={details} />
         </Overlay>
       )}
       {breakdown && (

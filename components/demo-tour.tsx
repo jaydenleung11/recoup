@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Check, RotateCcw, ScanLine, StepForward, BookOpen, ReceiptText } from "lucide-react";
+import { Gamepad2, Check, RotateCcw, ScanLine, StepForward, BookOpen, ReceiptText } from "lucide-react";
 import audit from "@/fixtures/demo.audit.json";
 import { Overlay } from "@/components/evidence";
 import { formatMoney } from "@/lib/api";
@@ -149,7 +149,15 @@ const points = [
   [52, 58, 3],
   [70, 66, 5],
 ];
-export function AuditPoints({ open }: { open: (i: number) => void }) {
+export function AuditPoints({
+  open,
+  playChallenge,
+  chime,
+}: {
+  open: (i: number) => void;
+  playChallenge: () => void;
+  chime: (index: number) => void;
+}) {
   const [focus, setFocus] = useState(-1);
   return (
     <div className="tree-points" role="group" aria-label="Explore five sample charges">
@@ -164,7 +172,10 @@ export function AuditPoints({ open }: { open: (i: number) => void }) {
             data-active={active}
             data-side={x > 59 ? "left" : "right"}
             style={{ left: x + "%", top: y + "%", animationDelay: index * 0.1 + "s" }}
-            onMouseEnter={() => setFocus(index)}
+            onMouseEnter={() => {
+              setFocus(index);
+              chime(index);
+            }}
             onMouseLeave={() => setFocus(-1)}
             onFocus={() => setFocus(index)}
             onBlur={() => setFocus(-1)}
@@ -183,9 +194,9 @@ export function AuditPoints({ open }: { open: (i: number) => void }) {
           </button>
         );
       })}
-      <button className="explore-tree" onClick={() => open(0)}>
-        <ScanLine size={16} />
-        Explore 5 charges
+      <button className="explore-tree" onClick={playChallenge}>
+        <Gamepad2 size={18} />
+        Play · Find the $425
       </button>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useEffects } from "./appearance";
 import { QuickSwitch } from "./quick-switch";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, useContext, useState, type ReactNode } from "react";
@@ -37,6 +38,7 @@ const nav = [
   ["/settings", "Settings", Settings2],
 ] as const;
 export function AppShell({ children, demo }: { children: ReactNode; demo: boolean }) {
+  useEffects();
   const path = usePathname(),
     query = useSearchParams();
   const f = query.get("fixture");

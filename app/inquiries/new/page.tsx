@@ -114,6 +114,22 @@ function Compose({ finding, draft }: { finding: Finding; draft: InquiryDraft }) 
     const { to, subject, body } = messageFor(draft, finding, demo);
     return { to, subject, body };
   });
+  const [tone, setTone] = useState("Original");
+  const [bodies, setBodies] = useState<Record<string, string>>(() => ({
+    Original: message.body,
+    Friendly: message.body
+      .replace(/^Hello,/, "Hi there,\n\nI hope your week is going well.")
+      .replace("Thank you,", "Thanks for looking into this!"),
+    Formal: message.body
+      .replace(/^Hello,/, "Dear Property Management Team,")
+      .replace("Thank you,", "Thank you for your assistance.\n\nSincerely,"),
+  }));
+  function switchTone(next: string) {
+    if (next === tone) return;
+    setBodies({ ...bodies, [tone]: message.body });
+    setTone(next);
+    setMessage({ ...message, body: bodies[next] });
+  }
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -155,7 +171,7 @@ function Compose({ finding, draft }: { finding: Finding; draft: InquiryDraft }) 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
         <section className="panel stack min-w-0">
           {review ? (
-            <div className="stack wrap-anywhere">
+            <div className="stack wrap-anywhere letter-review">
               <p>
                 <span className="muted mr-3">To</span>
                 {message.to}
@@ -208,7 +224,26 @@ function Compose({ finding, draft }: { finding: Finding; draft: InquiryDraft }) 
                   onChange={(e) => setMessage({ ...message, subject: e.target.value })}
                 />
               </label>
-              <label className="grid gap-2 text-sm">
+              {demo && (
+                <div>
+                  <p className="text-sm mb-2">Draft style</p>
+                  <div role="group" aria-label="Draft style" className="flex gap-2 flex-wrap">
+                    {Object.keys(bodies).map((option) => (
+                      <button
+                        type="button"
+                        key={option}
+                        aria-pressed={tone === option}
+                        className="chip aria-pressed:text-(--pink) aria-pressed:border-(--pink)"
+                        onClick={() => switchTone(option)}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="muted text-xs mt-2">Each style keeps your edits while this draft is open.</p>
+                </div>
+              )}
+              <label key={tone} className="grid gap-2 text-sm compose-body">
                 Message
                 <textarea
                   className="field max-sm:text-base resize-y"
