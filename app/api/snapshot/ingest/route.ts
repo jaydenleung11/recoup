@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { BadRequest, HttpError } from "@/lib/errors";
 import { apiError, handle, ok } from "@/lib/http";
 import { INGEST_MAX_BYTES, verifyIngest } from "@/lib/platform/ingest";
@@ -41,6 +42,14 @@ export const POST = handle(async (req: Request) => {
   }
   const snapshot = HousingSnapshotSchema.parse(body);
 
-  await getStore().set(`snapshot/${user}`, snapshot);
+  // Replay guard: x-recoup-user is not signed, so a captured request could be replayed (even under another user)
+  // within the timestamp window. Remember every verified signature. No TTL: entries are tiny, and a timestamp
+  // older than INGEST_MAX_AGE_SECONDS can never verify again anyway.
+  const store = getStore();
+  const seenKey = "ingest-seen/" + createHash("sha256").update(req.headers.get("x-recoup-signature") ?? "").digest("hex");
+  if (await store.get(seenKey)) throw new HttpError(409, "replayed", "This signed request was already ingested");
+  await store.set(seenKey, { at: Math.floor(Date.now() / 1000) });
+
+  await store.set(`snapshot/${user}`, snapshot);
   return ok(IngestResponseSchema, { ok: true, stored: true });
 });

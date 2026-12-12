@@ -8,6 +8,9 @@ import { getStore } from "../../lib/store";
 const SECRET = "test-secret-not-real";
 const NOW = 1_800_000_000;
 const now = () => Math.floor(Date.now() / 1000);
+// Distinct recent timestamps, so successful ingests in different tests never share a signature (replay guard).
+let tick = 0;
+const fresh = () => now() - ++tick;
 
 const signedHeaders = (body: string, secret = SECRET, ts = NOW, extra: Record<string, string> = {}) =>
   new Headers({ "x-recoup-timestamp": String(ts), "x-recoup-signature": signIngest(body, secret, ts), ...extra });
@@ -76,16 +79,48 @@ describe("POST /api/snapshot/ingest", () => {
   it("stores a signed, valid snapshot under snapshot/demo", async () => {
     vi.stubEnv("INGEST_SECRET", SECRET);
     await getStore().delete("snapshot/demo");
-    const res = await read(await post(raw, signedHeaders(raw, SECRET, now())));
+    const res = await read(await post(raw, signedHeaders(raw, SECRET, fresh())));
     expect(res).toEqual({ status: 200, json: { ok: true, stored: true } });
     expect(await getStore().get("snapshot/demo")).toEqual(snapshot);
   });
 
   it("honors x-recoup-user", async () => {
     vi.stubEnv("INGEST_SECRET", SECRET);
-    const res = await post(raw, signedHeaders(raw, SECRET, now(), { "x-recoup-user": "user_42-a" }));
+    const res = await post(raw, signedHeaders(raw, SECRET, fresh(), { "x-recoup-user": "user_42-a" }));
     expect(res.status).toBe(200);
     expect(await getStore().get("snapshot/user_42-a")).toEqual(snapshot);
+  });
+
+  it("409s an identical replay and leaves the snapshot unchanged", async () => {
+    vi.stubEnv("INGEST_SECRET", SECRET);
+    await getStore().delete("snapshot/replay-a");
+    const headers = signedHeaders(raw, SECRET, fresh(), { "x-recoup-user": "replay-a" });
+    expect((await post(raw, headers)).status).toBe(200);
+    const before = await getStore().get("snapshot/replay-a");
+    const res = await read(await post(raw, headers));
+    expect(res).toEqual({ status: 409, json: expect.objectContaining({ code: "replayed" }) });
+    expect(await getStore().get("snapshot/replay-a")).toEqual(before);
+  });
+
+  it("409s a replay under a different x-recoup-user and stores nothing for it", async () => {
+    vi.stubEnv("INGEST_SECRET", SECRET);
+    await getStore().delete("snapshot/replay-other");
+    const ts = fresh();
+    expect((await post(raw, signedHeaders(raw, SECRET, ts, { "x-recoup-user": "replay-b" }))).status).toBe(200);
+    const res = await read(await post(raw, signedHeaders(raw, SECRET, ts, { "x-recoup-user": "replay-other" })));
+    expect(res).toEqual({ status: 409, json: expect.objectContaining({ code: "replayed" }) });
+    expect(await getStore().get("snapshot/replay-other")).toBeUndefined();
+  });
+
+  it("still stores a fresh signature (new timestamp) after a replay was rejected", async () => {
+    vi.stubEnv("INGEST_SECRET", SECRET);
+    const first = signedHeaders(raw, SECRET, fresh(), { "x-recoup-user": "replay-c" });
+    expect((await post(raw, first)).status).toBe(200);
+    expect((await post(raw, first)).status).toBe(409);
+    await getStore().delete("snapshot/replay-c");
+    const res = await read(await post(raw, signedHeaders(raw, SECRET, fresh(), { "x-recoup-user": "replay-c" })));
+    expect(res).toEqual({ status: 200, json: { ok: true, stored: true } });
+    expect(await getStore().get("snapshot/replay-c")).toEqual(snapshot);
   });
 
   it("rejects an invalid x-recoup-user", async () => {
