@@ -1,46 +1,88 @@
 "use client";
-// Nav shell + persistent DEMO DATA banner (shown while DATA_SOURCE is fixture). Lane 1 owns the design.
+// App chrome for signed-in screens: top navigation and sign-out.
+// The landing page ("/") and sign-in ("/login") are full-bleed and render without any of this.
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { LogOutIcon } from "lucide-react";
+import { signOut } from "@/app/login/actions";
+import { AppLink } from "@/components/app-link";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const NAV = [
-  ["/", "Home"],
   ["/dashboard", "Dashboard"],
   ["/inquiries", "Inquiries"],
   ["/market", "Market"],
   ["/renewal", "Renewal"],
-  ["/upgrade", "Upgrade"],
   ["/settings", "Settings"],
 ] as const;
 
-export function AppShell({ children, demo }: { children: ReactNode; demo: boolean }) {
+export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const params = useSearchParams();
-  const fixture = params.get("fixture");
-  const q = fixture ? `?fixture=${fixture}` : "";
+  if (pathname === "/" || pathname === "/login") return <>{children}</>;
+
+  const items = NAV.map(([href, label]) => {
+    const active =
+      pathname === href ||
+      pathname.startsWith(`${href}/`) ||
+      (href === "/dashboard" && pathname.startsWith("/findings/"));
+    return (
+      <AppLink
+        key={href}
+        href={href}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "shrink-0 rounded-full px-3 py-1.5 text-sm transition-colors",
+          active ? "bg-foreground/5 font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        {label}
+      </AppLink>
+    );
+  });
+
   return (
     <div className="flex min-h-full flex-col">
-      {demo ? (
-        <div className="bg-amber-400 px-4 py-1 text-center text-xs font-semibold tracking-wide text-amber-950">
-          DEMO DATA: fixtures, not a real account{fixture ? ` (fixture=${fixture})` : ""}
-        </div>
-      ) : null}
-      <header className="border-b">
-        <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-4 py-3 text-sm">
-          <span className="font-semibold">Recoup</span>
-          {NAV.map(([href, label]) => (
-            <Link
-              key={href}
-              href={`${href}${q}`}
-              className={pathname === href ? "font-medium underline" : "text-muted-foreground hover:text-foreground"}
+      <header className="sticky top-0 z-40 border-b border-foreground/10 bg-background/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
+          <Link href="/" className="font-display text-2xl tracking-tight" aria-label="Recoup home">
+            Recoup
+          </Link>
+          <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+            {items}
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <AppLink
+              href="/upgrade"
+              className={cn(buttonVariants({ size: "sm", variant: "outline" }), "rounded-full px-4")}
             >
-              {label}
-            </Link>
-          ))}
+              Premium
+            </AppLink>
+            <form action={signOut}>
+              <button
+                type="submit"
+                className={cn(
+                  buttonVariants({ size: "sm", variant: "ghost" }),
+                  "rounded-full px-3 text-muted-foreground",
+                )}
+              >
+                <LogOutIcon data-icon="inline-start" aria-hidden="true" />
+                Sign out
+              </button>
+            </form>
+          </div>
+        </div>
+        <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden">
+          {items}
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">{children}</main>
+      <footer className="border-t border-foreground/10">
+        <p className="mx-auto max-w-6xl px-4 py-6 text-xs text-muted-foreground sm:px-6">
+          Recoup flags potential discrepancies. It is not legal advice. Nothing is sent without your approval.
+        </p>
+      </footer>
     </div>
   );
 }

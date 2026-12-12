@@ -1,45 +1,38 @@
-import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Navigation } from "@/components/landing/navigation";
+import { HeroSection } from "@/components/landing/hero-section";
+import { AuditDemo } from "@/components/landing/audit-demo";
+import { ScrollProgress } from "@/components/landing/scroll-progress";
+import { TrustSection } from "@/components/landing/trust-section";
+import { FeaturesSection } from "@/components/landing/features-section";
+import { HowItWorksSection } from "@/components/landing/how-it-works-section";
+import { TestimonialsSection } from "@/components/landing/testimonials-section";
+import { PricingSection } from "@/components/landing/pricing-section";
+import { FaqSection } from "@/components/landing/faq-section";
+import { FooterSection } from "@/components/landing/footer-section";
+import { instrumentSans, jetbrainsMono } from "@/components/landing/fonts";
 
-// Landing stub: connect Bilt / upload lease+invoice / use demo data. Lane 1 owns the design.
+export const metadata = {
+  title: "Recoup — Check your rent against your lease",
+  description:
+    "Review housing charges against your lease, with evidence for potential discrepancies. Nothing is sent without your approval.",
+};
+
 export default function Home() {
   return (
-    <>
-      <section className="space-y-2">
-        <h1 className="text-3xl font-semibold">Recoup</h1>
-        <p className="text-muted-foreground">Paying rent is automated. Checking it should be too.</p>
-      </section>
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle>Connect Bilt</CardTitle>
-            <CardDescription>
-              Run <code>pnpm bilt:sync</code> on your laptop. Bilt sign-in is localhost-only.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Upload lease and invoices</CardTitle>
-            <CardDescription>PDF upload goes to POST /api/documents/extract (stub).</CardDescription>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Use demo data</CardTitle>
-            <CardDescription>Fixture data, labeled DEMO DATA.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex gap-2">
-            <Link className={buttonVariants()} href="/dashboard?fixture=issues">
-              Issues
-            </Link>
-            <Link className={buttonVariants({ variant: "outline" })} href="/dashboard?fixture=clean">
-              Clean
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
-    </>
+    <main
+      className={`${instrumentSans.variable} ${jetbrainsMono.variable} landing-theme relative min-h-screen overflow-x-hidden`}
+    >
+      <ScrollProgress />
+      <Navigation />
+      <HeroSection />
+      <TrustSection />
+      <AuditDemo />
+      <FeaturesSection />
+      <HowItWorksSection />
+      <TestimonialsSection />
+      <PricingSection />
+      <FaqSection />
+      <FooterSection />
+    </main>
   );
 }
