@@ -17,6 +17,7 @@ Lane 2 owns `app/api/**`, `netlify/**`, `netlify.toml`, `lib/platform/`, `lib/st
 | `upload/<id>` | PDF bytes (`setBytes`) |
 | `extracted/<id>` | extraction job and result |
 | `checkin/<period>` | monthly check-in record |
+| `ingest-seen/<sha256(signature)>` | replay markers for signed ingest |
 
 ## Signed snapshot ingest (for Lane 3)
 
@@ -31,6 +32,7 @@ Lane 2 owns `app/api/**`, `netlify/**`, `netlify.toml`, `lib/platform/`, `lib/st
 - Timestamps are accepted up to 300 s old and up to 60 s in the future.
 - Responses:
   - 200 `{ ok: true, stored: true }`
+- 409 `replayed`: the same signature was already used. Sign every POST fresh; the `x-recoup-user` header is not signed, so a replay with a swapped user is refused too.
   - 401 `signature_missing`, `invalid_signature` or `stale_timestamp`
   - 413 `payload_too_large` (over 2 MB)
   - 503 `ingest_not_configured`
@@ -49,9 +51,10 @@ Decisions D1 and D2:
   - It sends only if the stored hash equals the hash of what is being sent:
     - **Gmail** (all three `GMAIL_*` set): the status becomes `sent`, with `gmailThreadId` set, or `failed` if the send fails.
     - **Mailto** (the default): the status stays `approved`, and nothing is sent. The UI opens a `mailto:` link built from the same `to`, `subject` and `body`, then `PATCH /api/inquiries/:id/status {status:"sent"}`.
-  - It's idempotent: the same payload returns the same thread and never sends twice. A changed payload after a send returns 409 `already_sent`. A changed payload before a send (mailto, still `approved`) re-approves.
+  - It's idempotent: the same payload returns the same thread and never sends twice, including on a double-click. A changed payload after a send returns 409 `already_sent`. A changed payload before a send (mailto, still `approved`) re-approves. A `failed` Gmail send is retried when the same payload is approved again.
+  - "Sent" is a durable fact on the approval record (`sentAt`), so editing the status can't re-enable sending.
 - **`GET /api/inquiries`** returns the stored threads, plus the demo fixture threads in `?fixture=issues` mode; a stored thread wins on id. **`GET /api/inquiries/:id`** works the same way, else 404 `inquiry_not_found`.
-- **`PATCH /api/inquiries/:id/status`** takes `{ status, note?, recovered? }`. It persists the change and appends a `status_change` event. `recovered` is integer cents.
+- **`PATCH /api/inquiries/:id/status`** takes `{ status, note?, recovered? }`. It persists the change and appends a `status_change` event. `recovered` is integer cents. Once a thread is sent, moving it back to `drafted`, `approved` or `failed` returns 400 `invalid_transition`.
 
 ## Error codes
 
@@ -59,11 +62,11 @@ Every error has the body `{ error, code }`.
 
 | Status | Meaning |
 |---|---|
-| 400 | Bad input: `invalid_json`, `invalid_request`, `invalid_form`, `recipient_not_allowed`, `invalid_user` |
+| 400 | Bad input: `invalid_json`, `invalid_request`, `invalid_form`, `recipient_not_allowed`, `invalid_user`, `invalid_transition` |
 | 401 | Signature failures |
 | 402 | `premium_required` (Terminal B gating) |
 | 404 | `*_not_found` |
-| 409 | `already_sent` |
+| 409 | `already_sent`, `approval_mismatch` (send guard), `replayed` (ingest) |
 | 413 | `payload_too_large` |
 | 501 | `not_implemented`, `billing_not_configured` |
 | 503 | `*_not_configured` |
@@ -98,7 +101,7 @@ These are documented in `.env.example`: `INGEST_SECRET`, `DEMO_RECIPIENT`, `ALLO
 
 ## Announcements (G8 drafts for the team channel)
 
-- **Lane 3:** Snapshot ingest is ready to sign. Import `signIngest` from `lib/platform/ingest.ts`. POST the raw JSON body with the headers `x-recoup-timestamp` (unix seconds) and `x-recoup-signature = signIngest(body, INGEST_SECRET, ts)`, plus an optional `x-recoup-user`. The window is 300 s. The response is 200 `{ok,stored}`, or 401 with a code. I'm sharing `INGEST_SECRET` with you privately.
+- **Lane 3:** Snapshot ingest is ready to sign. Import `signIngest` from `lib/platform/ingest.ts`. POST the raw JSON body with the headers `x-recoup-timestamp` (unix seconds) and `x-recoup-signature = signIngest(body, INGEST_SECRET, ts)`, plus an optional `x-recoup-user`. The window is 300 s. The response is 200 `{ok,stored}`, 401 with a code, or 409 `replayed` if a signature is reused, so sign every request fresh. I'm sharing `INGEST_SECRET` with you privately.
 - **Lane 1:**
   - The approve id is the draft id, so call `POST /api/inquiries/draft` first. Fixture thread ids return 404 on approve.
   - Send the exact approved `{to, subject, body}`. 400 `recipient_not_allowed` means the recipient isn't `DEMO_RECIPIENT`. 409 `already_sent` means it was edited after sending.
