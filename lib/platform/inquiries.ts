@@ -130,7 +130,11 @@ async function approveOnce(id: string, p: ApproveInquiryRequest): Promise<Inquir
   }
 
   if (existingApproval && existingThread) {
-    if (existingApproval.hash === hash) return existingThread; // idempotent
+    if (existingApproval.hash === hash) {
+      // Never sent (failed send, or a crashed one whose marker went stale): retry once per call with gmail.
+      if (mailerKind() === "gmail") return sendApproved(existingThread, p);
+      return existingThread; // mailto: idempotent
+    }
     // Not sent yet (e.g. mailto, or a failed send): the renter re-approved different content.
     await store.set<Approval>(approvalKey(id), { hash, at: now(), to: p.to, subject: p.subject });
     thread = {

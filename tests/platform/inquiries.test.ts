@@ -341,3 +341,20 @@ describe("single-flight approve", () => {
     expect(mailer.send).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("retry after a failed send", () => {
+  it("re-approving a failed inquiry with the same content retries the send once", async () => {
+    await saveDraft(draft());
+    mailer.send.mockRejectedValueOnce(new Error("temporary"));
+    const failed = await approveAndSend(draft().id, payload());
+    expect(failed.status).toBe("failed");
+    const retried = await approveAndSend(draft().id, payload());
+    expect(retried.status).toBe("sent");
+    expect(retried.gmailThreadId).toBe("gmail-thread-1");
+    expect(mailer.send).toHaveBeenCalledTimes(2); // one failure, one success
+    const again = await approveAndSend(draft().id, payload());
+    expect(again).toEqual(retried);
+    expect(mailer.send).toHaveBeenCalledTimes(2);
+    expect(await mailer.send.mock.results[1].value).toEqual({ messageId: "msg-1", threadId: "gmail-thread-1" });
+  });
+});
