@@ -24,20 +24,21 @@ export interface ExtractDeps {
 
 const hasPrefix = (b: Uint8Array, prefix: number[], from = 0): boolean => prefix.every((v, i) => b[from + i] === v);
 
-function detectMime(bytes: Uint8Array, claimed: string): FileMime {
+function detectMime(bytes: Uint8Array, claimed: string, sniff = true): FileMime {
   const type = claimed.split(";")[0]!.trim().toLowerCase();
   if (type === "application/pdf") {
+    if (!sniff) return "application/pdf";
     const head = Buffer.from(bytes.subarray(0, 1024)).toString("latin1");
     if (!head.includes("%PDF-")) throw new BadRequest("invalid_file", "This file does not look like a PDF.");
     return "application/pdf";
   }
   if (type === "image/png") {
-    if (!hasPrefix(bytes, [0x89, 0x50, 0x4e, 0x47]))
+    if (sniff && !hasPrefix(bytes, [0x89, 0x50, 0x4e, 0x47]))
       throw new BadRequest("invalid_file", "This file does not look like a PNG image.");
     return "image/png";
   }
   if (type === "image/jpeg" || type === "image/jpg") {
-    if (!hasPrefix(bytes, [0xff, 0xd8, 0xff]))
+    if (sniff && !hasPrefix(bytes, [0xff, 0xd8, 0xff]))
       throw new BadRequest("invalid_file", "This file does not look like a JPEG image.");
     return "image/jpeg";
   }
@@ -94,11 +95,12 @@ const unreadable = (kind: DocKind, fileName: string): ExtractedDocument => ({
   warnings: ["This document could not be read reliably. Try a clearer or complete copy."],
 });
 
-function checkFile(bytes: Uint8Array, mimeType: string): FileMime {
+/** `sniff: false` skips the content-signature check (fixture mode, where the file is never read). */
+function checkFile(bytes: Uint8Array, mimeType: string, sniff = true): FileMime {
   if (bytes.byteLength === 0) throw new BadRequest("empty_file", "The file is empty.");
   if (bytes.byteLength > MAX_FILE_BYTES)
     throw new BadRequest("file_too_large", "The file is too large. The limit is 20 MB.");
-  return detectMime(bytes, mimeType);
+  return detectMime(bytes, mimeType, sniff);
 }
 
 /** Build an extractor around a client. Tests inject a fake. */
@@ -146,7 +148,8 @@ export function createExtractor(deps: ExtractDeps = {}): ExtractDocument {
 /** The seam. Fixture mode returns the demo documents (so the demo never depends on a live model); otherwise Claude reads the file. */
 export const extractDocument: ExtractDocument = async (input) => {
   if (isFixtureMode()) {
-    checkFile(input.bytes, input.mimeType);
+    // The demo never reads the bytes, so only check size and type. The smoke script uploads a 4-byte stub.
+    checkFile(input.bytes, input.mimeType, false);
     const doc = loadFixture(`extract.${input.kind}`);
     const note = "DEMO DATA: this is sample data, not your document.";
     return { ...doc, warnings: [note, ...doc.warnings.filter((w) => w !== note)] };

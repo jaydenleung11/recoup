@@ -459,6 +459,25 @@ describe("extractDocument seam", () => {
       extractDocument({ fileName: "x.exe", mimeType: "application/x-msdownload", bytes: PDF, kind: "lease" }),
     ).rejects.toMatchObject({ code: "unsupported_type" });
   });
+  it("fixture mode accepts the smoke script's 4-byte stub; real extraction still rejects it", async () => {
+    const stub = new Uint8Array([37, 80, 68, 70]);
+    vi.stubEnv("DATA_SOURCE", "fixture");
+    const doc = await extractDocument({
+      fileName: "smoke.pdf",
+      mimeType: "application/pdf",
+      bytes: stub,
+      kind: "invoice",
+    });
+    expect(doc.invoice).toBeDefined();
+    await expect(
+      createExtractor({ client: fake(rawLease()).client })({
+        fileName: "smoke.pdf",
+        mimeType: "application/pdf",
+        bytes: stub,
+        kind: "lease",
+      }),
+    ).rejects.toMatchObject({ code: "invalid_file" });
+  });
   it("upload mode without credentials is a clear error, not a fixture", async () => {
     vi.stubEnv("DATA_SOURCE", "upload");
     vi.stubEnv("ANTHROPIC_API_KEY", "");
