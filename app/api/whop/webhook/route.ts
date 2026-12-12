@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { Entitlement } from "@/lib/contracts";
 import { BadRequest } from "@/lib/errors";
 import { apiError, handle, ok } from "@/lib/http";
-import { DEMO_USER, setEntitlement } from "@/lib/platform/entitlement";
+import { DEMO_USER, getEntitlement, setEntitlement } from "@/lib/platform/entitlement";
 import { ISODateTimeSchema, WebhookResponseSchema } from "@/lib/schemas";
 import { getStore } from "@/lib/store";
 
@@ -69,7 +69,10 @@ export const POST = handle(async (req: Request) => {
     const m = MembershipSchema.safeParse((event as { data?: unknown }).data);
     if (!m.success) throw new BadRequest("invalid_event", "Membership event is malformed");
     const userId = userFor(m.data);
-    if (userId) {
+    // A late deactivation of an older membership must not downgrade a newer active one.
+    const current = userId && DEACTIVATE.has(type) ? (await getEntitlement(userId)).whopMembershipId : undefined;
+    const stale = current !== undefined && current !== m.data.id;
+    if (userId && !stale) {
       const e: Entitlement = ACTIVATE.has(type)
         ? { tier: "premium", status: "active", source: "whop", whopMembershipId: m.data.id }
         : { tier: "free", status: "canceled", source: "whop", whopMembershipId: m.data.id };
