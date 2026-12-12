@@ -3,7 +3,7 @@
 //   - source "upload"; lease = the done kind:"lease" document with the latest startDate (renewal docs are never the current lease)
 //   - invoices = every done invoice, de-duplicated by invoice id, oldest period first
 //   - payments = [] (no uploaded document carries payments; nothing is invented); autopayEnabled omitted
-//   - no usable lease -> HttpError 409 code "snapshot_incomplete"; never fixture data
+//   - no usable lease -> HttpError exactly 409 code "snapshot_incomplete"; never fixture data
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtractedDocument, HousingSnapshot, Invoice, LeaseTerms } from "../../lib/contracts";
@@ -152,13 +152,25 @@ describe("DATA_SOURCE=upload builds the snapshot from done extraction jobs", () 
     expect((await getSnapshotFor(req())).lease.id).toBe("lease-up-1");
   });
 
-  describe("no usable lease: 4xx snapshot_incomplete, never fixture data", () => {
+  it("ignores a stored ingest snapshot/<user>: uploads are the only source", async () => {
+    const ingested: HousingSnapshot = { ...loadFixture("clean.snapshot"), source: "live" };
+    await getStore().set("snapshot/demo", ingested);
+    await seed([leaseDoc(L), invoiceDoc(invoice("inv-1", "2026-12"))]);
+    const s = await getSnapshotFor(req());
+    expect(s.source).toBe("upload");
+    expect(s.lease).toEqual(L);
+    expect(s.invoices.map((i) => i.id)).toEqual(["inv-1"]);
+  });
+
+  it("a stored ingest snapshot does not rescue a missing lease", async () => {
+    await getStore().set("snapshot/demo", { ...loadFixture("clean.snapshot"), source: "live" } satisfies HousingSnapshot);
+    await expect(getSnapshotFor(req())).rejects.toMatchObject({ code: "snapshot_incomplete", status: 409 });
+  });
+
+  describe("no usable lease: 409 snapshot_incomplete, never fixture data", () => {
     const expectIncomplete = async (qs = "") => {
       await expect(getSnapshotFor(req(qs))).rejects.toMatchObject({ code: "snapshot_incomplete" });
-      await getSnapshotFor(req(qs)).catch((e: { status?: number }) => {
-        expect(e.status).toBeGreaterThanOrEqual(400);
-        expect(e.status).toBeLessThan(500);
-      });
+      await expect(getSnapshotFor(req(qs))).rejects.toMatchObject({ status: 409 });
     };
 
     it("no jobs at all", async () => {
@@ -186,8 +198,7 @@ describe("DATA_SOURCE=upload builds the snapshot from done extraction jobs", () 
 
     it("GET /api/audit answers 4xx snapshot_incomplete instead of a fixture audit", async () => {
       const res = await auditGET(req("?fixture=issues"));
-      expect(res.status).toBeGreaterThanOrEqual(400);
-      expect(res.status).toBeLessThan(500);
+      expect(res.status).toBe(409);
       expect((await res.json()).code).toBe("snapshot_incomplete");
     });
   });
