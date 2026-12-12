@@ -1,0 +1,221 @@
+.rp {
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.rp h2 {
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+.rp-comparison {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2fr 3fr;
+  gap: clamp(24px, 5vw, 64px);
+  padding-block: 16px;
+}
+.rp-figure {
+  font-size: clamp(38px, 5vw, 68px);
+  letter-spacing: -0.064em;
+  line-height: 1.2;
+  color: var(--pink);
+  font-weight: 500;
+}
+.rp-caption {
+  font-size: 0.925rem;
+  line-height: 1.55;
+  max-width: 28ch;
+  margin-top: 6px;
+}
+.rp-bars {
+  display: grid;
+  gap: 18px;
+  font-size: 0.925rem;
+}
+.rp-bars dt {
+  float: left;
+}
+.rp-bars b {
+  display: block;
+  text-align: right;
+  font-weight: 500;
+}
+.rp-bars i {
+  display: block;
+  border-radius: 4px;
+  background: #ffffff0c;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.rp-bars span {
+  display: block;
+  height: 10px;
+  border-radius: 4px;
+  background: currentColor;
+}
+.rp-bars > div:nth-child(1) span {
+  background: repeating-linear-gradient(-50deg, #ffffff55 0 2px, #ffffff15 2px 5px);
+}
+.rp-bars > div:nth-child(4) {
+  color: #bce9d9;
+}
+.rp-accent,
+.rp-link {
+  color: var(--pink);
+}
+.rp-link {
+  font-size: 0.925rem;
+}
+.rp-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.rp-note {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  font-size: 0.925rem;
+}
+.rp-options {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.rp-options select.field {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  flex-grow: 1;
+  cursor: pointer;
+  color-scheme: dark;
+  font-size: 0.9rem;
+}
+.rp-list li {
+  border-top: 1px solid var(--line);
+}
+.rp-listing {
+  display: grid;
+  grid-template-columns: auto 1.2fr 1fr auto auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  text-align: left;
+  padding: 16px 6px;
+  cursor: pointer;
+}
+.rp-listing strong,
+.rp-listing b {
+  font-weight: 500;
+}
+.rp-listing small,
+.rp-amenities {
+  font-size: 0.825rem;
+  color: var(--muted);
+  display: block;
+}
+.rp-icon {
+  color: var(--pink);
+}
+.rp-listing:hover,
+.rp-listing[aria-pressed="true"] {
+  color: var(--pink);
+  background: #ffc0d008;
+}
+.rp-selected {
+  padding: 0 16px 16px;
+  background: #ffc0d008;
+  color: #bce9d9;
+  font-size: 0.875rem;
+}
+.rp-table {
+  width: 100%;
+  font-size: 0.925rem;
+}
+.rp-table th,
+.rp-table td {
+  padding-block: 14px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+}
+.rp-table th:first-child,
+.rp-table td:first-child {
+  text-align: left;
+}
+.rp-table thead {
+  color: var(--muted);
+}
+.rp-table tfoot :is(th, td) {
+  font-weight: 600;
+  padding-bottom: 0;
+  border: none;
+}
+.rp .rp-plans {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.rp-plan {
+  padding: clamp(22px, 3vw, 42px);
+}
+.rp-plan ul {
+  display: grid;
+  gap: 14px;
+  font-size: 0.925rem;
+  align-content: start;
+  flex-grow: 1;
+  padding-bottom: 16px;
+}
+.rp-plan li.cluster {
+  flex-wrap: nowrap;
+}
+.rp-plan li svg {
+  flex: none;
+}
+.rp-plan:first-child .rp-figure {
+  color: var(--ink);
+}
+.rp-plan:last-child {
+  background:
+    linear-gradient(90deg, #221a20 10%, #221a20ba 100%),
+    url("/recoup-bloom.webp") center/cover;
+}
+.rp-plan:last-child > .cluster svg,
+.rp-plan:last-child li svg {
+  color: var(--pink);
+}
+@media (max-width: 700px) {
+  .rp .rp-plans,
+  .rp-comparison {
+    grid-template-columns: 1fr;
+  }
+  .rp-caption {
+    max-width: none;
+  }
+  .rp-listing {
+    grid-template-columns: 1fr auto auto;
+    column-gap: 10px;
+    row-gap: 2px;
+    padding-inline: 0;
+  }
+  .rp-listing .rp-icon {
+    display: none;
+  }
+  .rp-listing .rp-amenities {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .rp-options {
+    width: 100%;
+  }
+  .rp-table {
+    font-size: clamp(0.68rem, 3vw, 0.9rem);
+  }
+  .rp-table th:first-child {
+    width: 25%;
+  }
+  .rp-table td,
+  .rp-table th {
+    padding-inline: 2px;
+  }
+}

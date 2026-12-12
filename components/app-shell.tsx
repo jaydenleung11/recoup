@@ -1,47 +1,89 @@
 "use client";
-// Nav shell + persistent DEMO DATA banner (shown while DATA_SOURCE is fixture). Lane 1 owns the design.
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  Menu,
+  X,
+  Settings2,
+  Layers,
+  Sparkles,
+  LayoutGrid,
+  MessagesSquare,
+  ChartNoAxesCombined,
+  FileClock,
+} from "lucide-react";
 
-const NAV = [
-  ["/", "Home"],
-  ["/dashboard", "Dashboard"],
-  ["/inquiries", "Inquiries"],
-  ["/market", "Market"],
-  ["/renewal", "Renewal"],
-  ["/upgrade", "Upgrade"],
-  ["/settings", "Settings"],
-] as const;
-
-export function AppShell({ children, demo }: { children: ReactNode; demo: boolean }) {
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const fixture = params.get("fixture");
-  const q = fixture ? `?fixture=${fixture}` : "";
-  if (pathname === "/") return <main>{children}</main>;
+const DemoContext = createContext(true);
+export const useDemo = () => useContext(DemoContext);
+export function Brand() {
   return (
-    <div className="flex min-h-full flex-col">
-      {demo ? (
-        <div className="bg-amber-400 px-4 py-1 text-center text-xs font-semibold tracking-wide text-amber-950">
-          DEMO DATA: fixtures, not a real account{fixture ? ` (fixture=${fixture})` : ""}
-        </div>
-      ) : null}
-      <header className="border-b">
-        <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-4 py-3 text-sm">
-          <span className="font-semibold">Recoup</span>
-          {NAV.map(([href, label]) => (
-            <Link
-              key={href}
-              href={`${href}${q}`}
-              className={pathname === href ? "font-medium underline" : "text-muted-foreground hover:text-foreground"}
+    <Link href="/" className="brand" aria-label="Recoup home">
+      <svg width="34" height="34" viewBox="0 0 36 36" fill="var(--pink)" aria-hidden="true">
+        <path d="M2 12 18 3l16 9-16 9zM2 18.5l4.1-2.3L18 22.9l11.9-6.7 4.1 2.3-16 9zM2 25l4.1-2.3L18 29.4l11.9-6.7L34 25l-16 9z" />
+      </svg>
+      Recoup
+    </Link>
+  );
+}
+const nav = [
+  ["/dashboard", "Overview", LayoutGrid],
+  ["/inquiries", "Inquiries", MessagesSquare],
+  ["/market", "Market", ChartNoAxesCombined],
+  ["/renewal", "Renewal", FileClock],
+  ["/connect", "Data sources", Layers],
+  ["/upgrade", "Premium", Sparkles],
+  ["/settings", "Settings", Settings2],
+] as const;
+export function AppShell({ children, demo }: { children: ReactNode; demo: boolean }) {
+  const path = usePathname(),
+    query = useSearchParams();
+  const f = query.get("fixture");
+  const q = f === "clean" || f === "issues" ? "?fixture=" + f : "";
+  const [open, setOpen] = useState(false);
+  if (path === "/") return <main>{children}</main>;
+  return (
+    <DemoContext.Provider value={demo}>
+      <div className="workspace">
+        <header className="appbar">
+          <div>
+            <Brand />
+            <button
+              className="appmenu"
+              aria-label="Toggle navigation"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
             >
-              {label}
-            </Link>
-          ))}
-        </nav>
-      </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-6">{children}</main>
-    </div>
+              {open ? <X /> : <Menu />}
+            </button>
+            <nav data-open={open} aria-label="Application">
+              {nav.map(([href, title, Icon]) => (
+                <Link
+                  key={href}
+                  onClick={() => setOpen(false)}
+                  aria-current={
+                    path.startsWith(href) || (href === "/dashboard" && path.startsWith("/findings"))
+                      ? "page"
+                      : undefined
+                  }
+                  href={href + q}
+                >
+                  <Icon size={16} />
+                  {title}
+                </Link>
+              ))}
+            </nav>
+            {demo && (
+              <Link href={"/settings" + q} className="chip demochip" onClick={() => setOpen(false)}>
+                DEMO DATA
+              </Link>
+            )}
+          </div>
+        </header>
+        <main key={path + q} className="workpage">
+          {children}
+        </main>
+      </div>
+    </DemoContext.Provider>
   );
 }
