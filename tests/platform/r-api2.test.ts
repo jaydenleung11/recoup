@@ -349,3 +349,68 @@ describe("extraction jobs made in fixture mode never appear in the upload-mode s
     expect((await getSnapshotFor(snapshotReq())).lease.id).toBe("lease-old");
   });
 });
+
+// ---------- failed threads ----------
+describe("a thread in status failed does not block a new draft or count as active", () => {
+  beforeEach(() => {
+    setDataSource(undefined);
+    for (const k of ["GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN"]) vi.stubEnv(k, "x");
+  });
+
+  const draftFor = async (finding = DUPLICATE) => draftPOST(jsonReq(U("/api/inquiries/draft", "issues"), "POST", { findingIds: [finding] }));
+  const approveOf = (d: InquiryDraft) => callApprove(d.id, "issues", { to: DEMO_TO, subject: d.subject, body: d.body });
+  /** Draft + approve with a failing mailer: leaves a stored thread in status failed. */
+  const failedThread = async () => {
+    const d: InquiryDraft = await (await draftFor()).json();
+    mailer.send.mockRejectedValueOnce(new Error("smtp down"));
+    const res = await approveOf(d);
+    expect(res.status).toBe(200);
+    const t: InquiryThread = await res.json();
+    expect(t.status).toBe("failed");
+    return { d, t };
+  };
+
+  it("a new draft for the same finding is allowed (200, not 409 inquiry_exists)", async () => {
+    await failedThread();
+    const res = await draftFor();
+    expect(res.status).toBe(200);
+  });
+
+  it("the same holds for a seeded failed thread", async () => {
+    await getStore().set("thread/issues/inq-failed-1", thread("inq-failed-1", { status: "failed", findingIds: [DUPLICATE] }));
+    expect((await draftFor()).status).toBe(200);
+  });
+
+  it("the failed thread does not count in dashboard activeInquiries (still the demo 2)", async () => {
+    await failedThread();
+    expect((await dashboard("issues")).activeInquiries).toBe(2);
+    expect(await dashboard("issues")).toEqual(loadFixture("demo.dashboard"));
+  });
+
+  it("a failed thread alongside an open one for another finding counts only the open one", async () => {
+    await getStore().set("thread/issues/inq-failed-2", thread("inq-failed-2", { status: "failed", findingIds: [DUPLICATE] }));
+    await getStore().set("thread/issues/inq-open-2", thread("inq-open-2", { status: "sent", findingIds: ["f-2026-12-unexplained-fee"] }));
+    expect((await dashboard("issues")).activeInquiries).toBe(3);
+  });
+
+  it("another draft for the finding can be approved and sent while the first thread is failed", async () => {
+    await failedThread();
+    const b: InquiryDraft = await (await draftFor()).json();
+    expect((await approveOf(b)).status).toBe(200);
+    expect(mailer.send).toHaveBeenCalledTimes(2); // the failed attempt + this send
+  });
+
+  it("re-approving the same payload on the failed thread still retries and sends", async () => {
+    const { d } = await failedThread();
+    const retry = await approveOf(d);
+    expect(retry.status).toBe(200);
+    expect((await retry.json()).status).toBe("sent");
+    expect(mailer.send).toHaveBeenCalledTimes(2);
+  });
+
+  it("once the retry has sent, the finding is covered again (new draft is 409)", async () => {
+    const { d } = await failedThread();
+    await approveOf(d);
+    expect((await draftFor()).status).toBe(409);
+  });
+});
