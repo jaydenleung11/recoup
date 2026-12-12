@@ -1,42 +1,177 @@
 // lib/platform/inquiries.ts (Lane 2, node N3). Inquiry drafts, renter approval bound to a hash, send, thread status.
 // Semantics: the inquiry id is the draft id. Approve records approval/<id> = hash(to, subject, body), creates thread/<id>,
 // and sends only if the stored hash equals the hash of exactly what is sent. Idempotent; a different hash after a send is 409.
-import type { ApproveInquiryRequest, InquiryDraft, InquiryStatus, InquiryThread, Money } from "../contracts";
-import { NotImplemented } from "../errors";
-import type { FixtureMode } from "../fixtures";
+import { createHash } from "node:crypto";
+import type {
+  ApproveInquiryRequest,
+  InquiryDraft,
+  InquiryEvent,
+  InquiryStatus,
+  InquiryThread,
+  Money,
+} from "../contracts";
+import { HttpError } from "../errors";
+import { loadFixture, type FixtureMode } from "../fixtures";
+import { getStore } from "../store";
+import { allowedRecipient, getMailer, mailerKind } from "./mailer";
+
+/** Placeholder recipient when DEMO_RECIPIENT is unset. allowedRecipient refuses it, so nothing can send. */
+export const UNSET_DEMO_RECIPIENT = "demo-recipient-not-set@example.invalid";
+
+interface Approval {
+  hash: string;
+  at: string;
+  to: string;
+  subject: string;
+}
+
+const draftKey = (id: string) => `draft/${id}`;
+const approvalKey = (id: string) => `approval/${id}`;
+const threadKey = (id: string) => `thread/${id}`;
+const now = () => new Date().toISOString();
+const event = (type: InquiryEvent["type"], summary: string): InquiryEvent => ({ at: now(), type, summary });
+
+/** Statuses at or after a send: the approved content can no longer change. */
+const SENT_OR_BEYOND: InquiryStatus[] = ["sent", "awaiting_response", "under_review", "resolved", "closed"];
 
 /** sha256 hex of JSON.stringify([to.trim().toLowerCase(), subject, body]). */
-export function approvalHash(_p: ApproveInquiryRequest): string {
-  throw new NotImplemented(2, "approvalHash (node N3)");
+export function approvalHash(p: ApproveInquiryRequest): string {
+  return createHash("sha256")
+    .update(JSON.stringify([p.to.trim().toLowerCase(), p.subject, p.body]))
+    .digest("hex");
 }
 
 /** Store draft/<id>. When real recipients aren't allowed, `to` is forced to DEMO_RECIPIENT first. */
-export async function saveDraft(_d: InquiryDraft): Promise<void> {
-  throw new NotImplemented(2, "saveDraft (node N3)");
+export async function saveDraft(d: InquiryDraft): Promise<void> {
+  const draft =
+    process.env.ALLOW_REAL_RECIPIENTS === "true"
+      ? d
+      : { ...d, to: process.env.DEMO_RECIPIENT?.trim() || UNSET_DEMO_RECIPIENT };
+  await getStore().set(draftKey(d.id), draft);
 }
 
-export async function getDraft(_id: string): Promise<InquiryDraft | undefined> {
-  throw new NotImplemented(2, "getDraft (node N3)");
+export async function getDraft(id: string): Promise<InquiryDraft | undefined> {
+  return getStore().get<InquiryDraft>(draftKey(id));
 }
 
-export async function getThread(_id: string): Promise<InquiryThread | undefined> {
-  throw new NotImplemented(2, "getThread (node N3)");
+export async function getThread(id: string): Promise<InquiryThread | undefined> {
+  return getStore().get<InquiryThread>(threadKey(id));
+}
+
+function fixtureThreads(): InquiryThread[] {
+  return loadFixture("demo.inquiries");
 }
 
 /** Stored threads, plus the demo fixture threads in "issues" mode (a stored thread wins on id). */
-export async function listThreads(_mode: FixtureMode): Promise<InquiryThread[]> {
-  throw new NotImplemented(2, "listThreads (node N3)");
+export async function listThreads(mode: FixtureMode): Promise<InquiryThread[]> {
+  const store = getStore();
+  const keys = await store.list("thread/");
+  const stored = (await Promise.all(keys.map((k) => store.get<InquiryThread>(k)))).filter(
+    (t): t is InquiryThread => t !== undefined,
+  );
+  if (mode === "clean") return stored;
+  const storedIds = new Set(stored.map((t) => t.id));
+  return [...fixtureThreads().filter((t) => !storedIds.has(t.id)), ...stored];
 }
 
 /** Throws HttpError 404 draft_not_found, 400 recipient_not_allowed, 409 already_sent. */
-export async function approveAndSend(_id: string, _p: ApproveInquiryRequest): Promise<InquiryThread> {
-  throw new NotImplemented(2, "approveAndSend (node N3)");
+export async function approveAndSend(id: string, p: ApproveInquiryRequest): Promise<InquiryThread> {
+  const store = getStore();
+  const draft = await getDraft(id);
+  if (!draft) throw new HttpError(404, "draft_not_found", `No draft ${id}`);
+  if (!allowedRecipient(p.to)) {
+    throw new HttpError(400, "recipient_not_allowed", "This recipient is not allowed in demo mode");
+  }
+
+  const hash = approvalHash(p);
+  const existingApproval = await store.get<Approval>(approvalKey(id));
+  const existingThread = await getThread(id);
+  let thread: InquiryThread;
+
+  if (existingApproval && existingThread) {
+    if (existingApproval.hash === hash) return existingThread; // idempotent: never send twice
+    if (SENT_OR_BEYOND.includes(existingThread.status)) {
+      throw new HttpError(409, "already_sent", "This inquiry was already sent; its content can no longer change");
+    }
+    // Not sent yet (e.g. mailto, or a failed send): the renter re-approved different content.
+    await store.set<Approval>(approvalKey(id), { hash, at: now(), to: p.to, subject: p.subject });
+    thread = {
+      ...existingThread,
+      status: "approved",
+      to: p.to,
+      subject: p.subject,
+      approvalHash: hash,
+      events: [...existingThread.events, event("approved", "Renter approved the updated inquiry.")],
+    };
+  } else {
+    await store.set<Approval>(approvalKey(id), { hash, at: now(), to: p.to, subject: p.subject });
+    thread = {
+      id,
+      findingIds: draft.findingIds,
+      status: "approved",
+      to: p.to,
+      subject: p.subject,
+      approvalHash: hash,
+      events: [event("drafted", "Inquiry drafted."), event("approved", "Renter approved the inquiry.")],
+    };
+  }
+  await store.set(threadKey(id), thread);
+
+  return sendApproved(thread, p);
+}
+
+/** Send exactly `p`, only if the stored approval hash (re-read now) matches it. Persists and returns the thread. */
+async function sendApproved(thread: InquiryThread, p: ApproveInquiryRequest): Promise<InquiryThread> {
+  const store = getStore();
+  const email = { to: p.to, subject: p.subject, body: p.body };
+  const stored = await store.get<Approval>(approvalKey(thread.id));
+  if (!stored || stored.hash !== approvalHash(email)) {
+    throw new HttpError(409, "approval_mismatch", "The approved content does not match what would be sent");
+  }
+
+  let next: InquiryThread;
+  if (mailerKind() === "gmail") {
+    try {
+      const { threadId } = await getMailer().send(email);
+      next = {
+        ...thread,
+        status: "sent",
+        gmailThreadId: threadId,
+        events: [...thread.events, event("sent", "Inquiry sent to the property manager.")],
+      };
+    } catch {
+      next = {
+        ...thread,
+        status: "failed",
+        events: [...thread.events, event("note", "Sending failed. Please try again later.")],
+      };
+    }
+  } else {
+    next = {
+      ...thread,
+      events: [
+        ...thread.events,
+        event("note", "A mailto link was prepared. Send it from your email client, then mark the inquiry as sent."),
+      ],
+    };
+  }
+  await store.set(threadKey(thread.id), next);
+  return next;
 }
 
 /** Throws HttpError 404 inquiry_not_found. Appends a status_change event. */
 export async function updateStatus(
-  _id: string,
-  _u: { status: InquiryStatus; note?: string; recovered?: Money },
+  id: string,
+  u: { status: InquiryStatus; note?: string; recovered?: Money },
 ): Promise<InquiryThread> {
-  throw new NotImplemented(2, "updateStatus (node N3)");
+  const thread = (await getThread(id)) ?? fixtureThreads().find((t) => t.id === id);
+  if (!thread) throw new HttpError(404, "inquiry_not_found", `No inquiry ${id}`);
+  const next: InquiryThread = {
+    ...thread,
+    status: u.status,
+    ...(u.recovered ? { recovered: u.recovered } : {}),
+    events: [...thread.events, event("status_change", u.note ?? `Status changed to ${u.status}.`)],
+  };
+  await getStore().set(threadKey(id), next);
+  return next;
 }
