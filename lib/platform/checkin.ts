@@ -36,7 +36,8 @@ function followupDraft(t: InquiryThread): InquiryDraft {
     id: `${t.id}${FOLLOWUP_SUFFIX}`,
     findingIds: t.findingIds,
     to: t.to,
-    subject: `Following up: ${t.subject}`,
+    // Gmail threads a reply only if the subject matches, so it is set here, where the renter approves it.
+    subject: `Re: ${t.subject.replace(/^(\s*re:\s*)+/i, "")}`,
     body: [
       "Hello,",
       "",

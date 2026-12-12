@@ -64,11 +64,12 @@ function encodeHeaderValue(value: string): string {
 }
 
 /** RFC 2822 message, text/plain UTF-8, base64 body (wrapped at 76). */
-export function buildRawMessage(m: { to: string; subject: string; body: string }): string {
+export function buildRawMessage(m: { to: string; subject: string; body: string; inReplyTo?: string }): string {
   const body64 = Buffer.from(m.body, "utf8").toString("base64").replace(/.{1,76}/g, "$&\r\n");
   return [
     `To: ${m.to.trim()}`,
     `Subject: ${encodeHeaderValue(m.subject)}`,
+    ...(m.inReplyTo ? [`In-Reply-To: ${m.inReplyTo}`, `References: ${m.inReplyTo}`] : []),
     "MIME-Version: 1.0",
     "Content-Type: text/plain; charset=UTF-8",
     "Content-Transfer-Encoding: base64",
@@ -91,10 +92,29 @@ export class GmailMailer implements Mailer {
     return this.client;
   }
 
+  /** RFC Message-ID of the thread's first message; undefined if unreadable or malformed. Never logged. */
+  private async originalMessageId(threadId: string): Promise<string | undefined> {
+    try {
+      const res = await this.gmail().users.threads.get({
+        userId: "me",
+        id: threadId,
+        format: "metadata",
+        metadataHeaders: ["Message-ID"],
+      });
+      const headers = res.data.messages?.[0]?.payload?.headers ?? [];
+      const value = headers.find((h) => h.name?.toLowerCase() === "message-id")?.value?.trim();
+      // Strict shape: the value is copied into our headers.
+      return value && /^<[^<>\s]+>$/.test(value) ? value : undefined;
+    } catch {
+      return undefined; // still send; Gmail groups by threadId
+    }
+  }
+
   async send(m: OutboundEmail): Promise<{ messageId: string; threadId: string }> {
     // Defense in depth: the route already checks, but never send to a disallowed recipient.
     if (!allowedRecipient(m.to)) throw new Error("Recipient not allowed");
-    const raw = Buffer.from(buildRawMessage(m), "utf8").toString("base64url");
+    const inReplyTo = m.threadId ? await this.originalMessageId(m.threadId) : undefined;
+    const raw = Buffer.from(buildRawMessage({ ...m, inReplyTo }), "utf8").toString("base64url");
     const requestBody: gmail_v1.Schema$Message = { raw };
     if (m.threadId) requestBody.threadId = m.threadId;
     const res = await this.gmail().users.messages.send({ userId: "me", requestBody });
