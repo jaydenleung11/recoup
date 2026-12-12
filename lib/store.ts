@@ -1,9 +1,14 @@
 // lib/store.ts. Key-value store seam (Lane 2 owns). In-memory now; Lane 2 adds a Netlify Blobs implementation.
+import { NotImplemented } from "./errors";
+
 export interface Store {
   get<T>(key: string): Promise<T | undefined>;
   set<T>(key: string, value: T): Promise<void>;
   list(prefix: string): Promise<string[]>;
   delete(key: string): Promise<void>;
+  /** Binary values (uploaded PDFs). Stored separately from JSON values. */
+  getBytes(key: string): Promise<Uint8Array | undefined>;
+  setBytes(key: string, bytes: Uint8Array): Promise<void>;
 }
 
 export class MemoryStore implements Store {
@@ -20,6 +25,12 @@ export class MemoryStore implements Store {
   }
   async delete(key: string): Promise<void> {
     this.data.delete(key);
+  }
+  async getBytes(_key: string): Promise<Uint8Array | undefined> {
+    throw new NotImplemented(2, "MemoryStore.getBytes (node N1)");
+  }
+  async setBytes(_key: string, _bytes: Uint8Array): Promise<void> {
+    throw new NotImplemented(2, "MemoryStore.setBytes (node N1)");
   }
 }
 

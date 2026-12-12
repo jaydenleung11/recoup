@@ -1,7 +1,7 @@
 // Route helpers in lib/http.ts: error mapping, request parsing, output validation, and the GetSnapshot seam.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { BadRequest, NotImplemented } from "../lib/errors";
+import { BadRequest, HttpError, NotImplemented } from "../lib/errors";
 import { loadFixture } from "../lib/fixtures";
 import { getSnapshotFor, handle, ok, readForm, readJson } from "../lib/http";
 import { getStore } from "../lib/store";
@@ -15,6 +15,16 @@ afterEach(() => {
 });
 
 describe("handle()", () => {
+  it("maps HttpError to its status and code", async () => {
+    const res = await handle(async () => {
+      throw new HttpError(409, "already_sent", "This inquiry was already sent");
+    })();
+    expect(await read(res)).toEqual({
+      status: 409,
+      json: { error: "This inquiry was already sent", code: "already_sent" },
+    });
+  });
+
   it("maps BadRequest to 400 with its code", async () => {
     const res = await handle(async () => {
       throw new BadRequest("invalid_json", "Request body must be valid JSON");

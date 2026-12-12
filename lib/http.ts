@@ -2,7 +2,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { ZodError, type z } from "zod";
 import type { ApiError, HousingSnapshot } from "./contracts";
-import { BadRequest, isFixtureMode } from "./errors";
+import { BadRequest, HttpError, isFixtureMode } from "./errors";
 import { fixtureMode, fixturePrefix, loadFixture } from "./fixtures";
 import { getStore } from "./store";
 
@@ -53,6 +53,7 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
       return await fn(...args);
     } catch (err) {
       unstable_rethrow(err); // let Next.js prerender/dynamic signals propagate
+      if (err instanceof HttpError) return apiError(err.status, err.code, err.message);
       if (err instanceof BadRequest) return apiError(400, err.code, err.message);
       if (err instanceof ZodError) return apiError(400, "invalid_request", formatZodError(err));
       if (err instanceof Error && err.name === "NotImplemented") return apiError(501, "not_implemented", err.message);
