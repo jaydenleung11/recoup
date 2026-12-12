@@ -1,12 +1,17 @@
-import { handle, ok } from "@/lib/http";
+import { WhopError } from "@whop/sdk";
+import { apiError, handle, ok } from "@/lib/http";
+import { BillingNotConfigured, CheckoutUnavailable, createCheckout } from "@/lib/platform/whop";
 import { CheckoutResponseSchema } from "@/lib/schemas";
 
-// STUB. TODO(lane2): create a Whop checkout configuration for WHOP_PREMIUM_PLAN_ID (check @whop/sdk types)
-// and return its purchase_url. $4.99/mo subscription only; no percentage fees.
+// Whop sandbox checkout for the $4.99/mo Premium plan (single demo user). No percentage or success fees.
 export const POST = handle(async () => {
-  return ok(CheckoutResponseSchema, {
-    purchaseUrl: "https://whop.example/PLACEHOLDER-checkout-not-configured",
-    planId: process.env.WHOP_PREMIUM_PLAN_ID || "plan_PLACEHOLDER",
-    environment: "sandbox",
-  });
+  try {
+    return ok(CheckoutResponseSchema, await createCheckout("demo"));
+  } catch (err) {
+    if (err instanceof BillingNotConfigured) return apiError(501, "billing_not_configured", err.message);
+    if (err instanceof CheckoutUnavailable) return apiError(502, "checkout_unavailable", err.message);
+    // Never echo the upstream body or log the payload.
+    if (err instanceof WhopError) return apiError(502, "checkout_failed", "Whop checkout could not be created");
+    throw err;
+  }
 });
