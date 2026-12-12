@@ -255,3 +255,49 @@ describe("status PATCH", () => {
     expect((await missing.json()).code).toBe("inquiry_not_found");
   });
 });
+
+describe("durable sent marker (status edits cannot unlock a resend)", () => {
+  for (const back of ["approved", "failed"] as const) {
+    it(`sent -> stored status forced to ${back} -> re-approve with a different body is 409; one send`, async () => {
+      await saveDraft(draft());
+      const sent = await approveAndSend(draft().id, payload());
+      // Simulate a status edit that bypassed the transition guard.
+      await getStore().set(`thread/${draft().id}`, { ...sent, status: back });
+      await expect(approveAndSend(draft().id, payload({ body: "changed" }))).rejects.toMatchObject({
+        status: 409,
+        code: "already_sent",
+      });
+      expect(mailer.send).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  it("PATCH back to drafted/approved/failed after a send is 400 invalid_transition", async () => {
+    await saveDraft(draft());
+    await approveAndSend(draft().id, payload());
+    for (const status of ["drafted", "approved", "failed"]) {
+      const res = await statusPATCH(json("http://test/x", "PATCH", { status }), ctx(draft().id));
+      expect(res.status).toBe(400);
+      expect((await res.json()).code).toBe("invalid_transition");
+    }
+    expect((await getThread(draft().id))?.status).toBe("sent");
+    const again = await approveAndSend(draft().id, payload({ body: "changed" })).catch((e) => e);
+    expect(again).toMatchObject({ status: 409, code: "already_sent" });
+    expect(mailer.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("mailto: approved -> PATCH sent -> approve with a different body is 409; nothing sent", async () => {
+    mailer.kind = "mailto";
+    await saveDraft(draft());
+    await approveAndSend(draft().id, payload());
+    const res = await statusPATCH(json("http://test/x", "PATCH", { status: "sent" }), ctx(draft().id));
+    expect(res.status).toBe(200);
+    expect((await res.json()).status).toBe("sent");
+    await expect(approveAndSend(draft().id, payload({ body: "changed" }))).rejects.toMatchObject({
+      status: 409,
+      code: "already_sent",
+    });
+    const back = await statusPATCH(json("http://test/x", "PATCH", { status: "approved" }), ctx(draft().id));
+    expect(back.status).toBe(400);
+    expect(mailer.send).not.toHaveBeenCalled();
+  });
+});

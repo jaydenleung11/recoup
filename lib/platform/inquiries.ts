@@ -23,6 +23,9 @@ interface Approval {
   at: string;
   to: string;
   subject: string;
+  /** Durable sent marker: set when the mailer send succeeds, or when the renter marks a mailto inquiry sent. */
+  sentAt?: string;
+  sentHash?: string;
 }
 
 const draftKey = (id: string) => `draft/${id}`;
@@ -33,6 +36,18 @@ const event = (type: InquiryEvent["type"], summary: string): InquiryEvent => ({ 
 
 /** Statuses at or after a send: the approved content can no longer change. */
 const SENT_OR_BEYOND: InquiryStatus[] = ["sent", "awaiting_response", "under_review", "resolved", "closed"];
+/** Statuses a sent inquiry may not move back to. */
+const UNSENT: InquiryStatus[] = ["drafted", "approved", "failed"];
+
+/** Sent is decided from facts a status PATCH cannot undo: the approval's sentAt, a Gmail thread id, or a sent event. */
+function isSent(a: Approval | undefined, t: InquiryThread | undefined): boolean {
+  return (
+    !!a?.sentAt ||
+    !!t?.gmailThreadId ||
+    !!t?.events.some((e) => e.type === "sent") ||
+    (!!t && SENT_OR_BEYOND.includes(t.status))
+  );
+}
 
 /** sha256 hex of JSON.stringify([to.trim().toLowerCase(), subject, body]). */
 export function approvalHash(p: ApproveInquiryRequest): string {
@@ -88,11 +103,14 @@ export async function approveAndSend(id: string, p: ApproveInquiryRequest): Prom
   const existingThread = await getThread(id);
   let thread: InquiryThread;
 
+  if (existingApproval && isSent(existingApproval, existingThread)) {
+    // Never send twice: the same approval returns the thread; different content is refused.
+    if (existingThread && (existingApproval.sentHash ?? existingApproval.hash) === hash) return existingThread;
+    throw new HttpError(409, "already_sent", "This inquiry was already sent; its content can no longer change");
+  }
+
   if (existingApproval && existingThread) {
-    if (existingApproval.hash === hash) return existingThread; // idempotent: never send twice
-    if (SENT_OR_BEYOND.includes(existingThread.status)) {
-      throw new HttpError(409, "already_sent", "This inquiry was already sent; its content can no longer change");
-    }
+    if (existingApproval.hash === hash) return existingThread; // idempotent
     // Not sent yet (e.g. mailto, or a failed send): the renter re-approved different content.
     await store.set<Approval>(approvalKey(id), { hash, at: now(), to: p.to, subject: p.subject });
     thread = {
@@ -133,6 +151,7 @@ async function sendApproved(thread: InquiryThread, p: ApproveInquiryRequest): Pr
   if (mailerKind() === "gmail") {
     try {
       const { threadId } = await getMailer().send(email);
+      await store.set<Approval>(approvalKey(thread.id), { ...stored, sentAt: now(), sentHash: stored.hash });
       next = {
         ...thread,
         status: "sent",
@@ -159,13 +178,21 @@ async function sendApproved(thread: InquiryThread, p: ApproveInquiryRequest): Pr
   return next;
 }
 
-/** Throws HttpError 404 inquiry_not_found. Appends a status_change event. */
+/** Throws HttpError 404 inquiry_not_found, 400 invalid_transition. Appends a status_change event. */
 export async function updateStatus(
   id: string,
   u: { status: InquiryStatus; note?: string; recovered?: Money },
 ): Promise<InquiryThread> {
   const thread = (await getThread(id)) ?? fixtureThreads().find((t) => t.id === id);
   if (!thread) throw new HttpError(404, "inquiry_not_found", `No inquiry ${id}`);
+  const approval = await getStore().get<Approval>(approvalKey(id));
+  if (isSent(approval, thread) && UNSENT.includes(u.status)) {
+    throw new HttpError(400, "invalid_transition", `A sent inquiry cannot move back to ${u.status}`);
+  }
+  if (approval && !approval.sentAt && SENT_OR_BEYOND.includes(u.status)) {
+    // The renter marked it sent (mailto path): record the durable sent marker for the approved content.
+    await getStore().set<Approval>(approvalKey(id), { ...approval, sentAt: now(), sentHash: approval.hash });
+  }
   const next: InquiryThread = {
     ...thread,
     status: u.status,
