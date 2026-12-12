@@ -60,10 +60,11 @@ Non-2xx: parse the problem JSON `{code,status,retryAfterMs?}` (fallback code `st
 `PortalJobStatus = "queued" | "starting" | "awaiting_signin" | "verifying" | "downloading" | "extracting" | "auditing" | "done" | "failed"`.
 - `createJob(): Promise<PortalJob>` (status queued), `getJob(id)` (undefined for non-UUID ids), `updateJob(id, patch)`, `activeJob(): Promise<PortalJob|undefined>` (non-terminal and younger than 15 min).
 - `claimJob(id)`: queued -> starting; returns false if not queued (a job runs once).
-- Failed jobs carry `message` = "We couldn't fetch your invoice from the portal. Please upload it manually." (always mentions manual upload).
+- Failed jobs carry `message` = "We couldn't fetch your invoice from the portal. Please upload it manually." (always mentions manual upload). Exception: `snapshot_incomplete` -> "Upload your lease first, then try again, or upload your invoice manually."
 
 ## lib/portal/pipeline.ts
-- `ingestPortalPdf({ bytes, fileName }): Promise<{ uploadId; extractionSource }>`: `createUpload({ fileName, mimeType: "application/pdf", bytes, kind: "invoice" })` then `runExtraction(id)` in-process; failed -> PortalError("extraction_failed"). `extractionSource` = `"fixture"` when `isFixtureMode()`, else `"pdf"`.
+- `ingestPortalPdf({ bytes, fileName }): Promise<{ uploadId; extractionSource }>`: `createUpload({ fileName, mimeType: "application/pdf", bytes, kind: "invoice" })` then `runExtraction(id)` in-process; failed -> PortalError("extraction_failed").
+  NotImplemented (Lane 3 real path not landed yet; runExtraction records it as a failed job) anywhere in ingest or auditAndDraft -> job failed `extraction_failed`, message tells the renter to upload manually. Tested with Lane 3 functions left unmocked in DATA_SOURCE=upload. `extractionSource` = `"fixture"` when `isFixtureMode()`, else `"pdf"`.
 - `auditAndDraft(): Promise<{ outcome: "drafted"; draftId; findingIds } | { outcome: "nothing_found" }>`: snapshot via `getSnapshotFor(new Request(<site url>))` (fixture mode -> "issues" scope); HttpError 409 snapshot_incomplete -> PortalError("snapshot_incomplete"). runAudit; drop findings covered by `isOpenThread` threads from `listThreads(mode)`; none left -> nothing_found. Else ONE `draftInquiry(remaining, snapshot)`, id `<id>-<8 hex>`, `saveDraft(draft, scopeOf(mode))`. Never calls approveAndSend.
 
 ## lib/portal/run.ts
