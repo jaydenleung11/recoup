@@ -149,10 +149,11 @@ Branch map at time of writing: `origin/main` = f850784 (scaffold). `origin/lane2
 |---|---|---|---|
 | R-BIL-1 | P0 | `POST /api/billing/checkout` returns 200 `{ purchaseUrl, planId, environment: "sandbox" }`; 501 `billing_not_configured` when `WHOP_API_KEY` or `WHOP_PREMIUM_PLAN_ID` is missing (no SDK call); 502 `checkout_failed` on Whop API error and 502 `checkout_unavailable` when no `purchase_url`. Sends `variant_id` and `metadata.userId` only, no fee fields. | **Built** (`lane2/billing` e9c0675, merged e106130) |
 | R-BIL-2 | P0 | `POST /api/whop/webhook` verifies the raw body (`unwrapWebhook`): unsigned, forged, tampered or stale returns 401 `invalid_signature`; no secret returns 501 `webhook_not_configured`; a duplicate `webhook-id` returns 200 `{ received: true }` without reprocessing; a verified malformed membership event returns 400 `invalid_event` (not marked processed). | **Built** (`lane2/billing` 5d92c3f, f88b0e0, merged e106130) |
-| R-BIL-3 | P0 | Entitlement mapping: `membership.activated` / `went_valid` set premium/active; `membership.deactivated` / `went_invalid` set free/canceled; `payment.succeeded` leaves it unchanged; a stale deactivation of an older membership id is ignored. Only the webhook calls `setEntitlement`. `GET /api/entitlement` defaults to `{ tier: "free", status: "none", source: "demo" }`. | **Built** (`lane2/billing` 5d92c3f, f88b0e0, aad487e) |
+| R-BIL-3 | P0 | Entitlement mapping: `membership.activated` / `went_valid` set premium/active; `membership.deactivated` / `went_invalid` set free/canceled; `payment.succeeded` leaves it unchanged in the built code (superseded by R-BIL-7); a stale deactivation of an older membership id is ignored. Only the webhook calls `setEntitlement`. `GET /api/entitlement` defaults to `{ tier: "free", status: "none", source: "demo" }`. | **Built** (`lane2/billing` 5d92c3f, f88b0e0, aad487e) |
 | R-BIL-4 | P0 | Gating: with `PREMIUM_GATING=enforce`, `GET /api/market` and `GET /api/renewal` return 402 `premium_required` unless tier is premium and status active (`past_due` is not entitled). With `bypass` (default when `DATA_SOURCE` is `fixture` or unset) they return 200. | **Built** (`lane2/billing` aad487e, merged e106130) |
 | R-BIL-5 | P0 | Sandbox purchase on the deployed site flips `GET /api/entitlement` to `tier: "premium"` through a real webhook (HB1 to HB3). | **Planned** (T12; blocked on human HB1 and a deploy) |
 | R-BIL-6 | P0 | No percentage, application or success fee exists in code or copy; price shown is $4.99/month; TEST MODE badge visible on the upgrade page. | **Partial** (billing code verified fee-free by verifier; UI copy not built) |
+| R-BIL-7 | P0 | `payment.succeeded` for the Premium plan unlocks Premium (in line with the organisers' Whop brief), in addition to the membership events in R-BIL-3: a verified `payment.succeeded` event on the Premium plan sets tier premium / status active for the mapped user; an unverified one still returns 401 `invalid_signature` and changes nothing; redelivery is idempotent (dedupe on `webhook-id`); a payment for another plan is ignored. Entitlement is still granted only from verified, idempotent webhook events. | **Planned** (current code leaves entitlement unchanged on `payment.succeeded`) |
 
 ### 6.9 UI (Lane 1)
 
@@ -189,9 +190,35 @@ Branch map at time of writing: `origin/main` = f850784 (scaffold). `origin/lane2
 | R-SEC-3 | P0 | No Bilt write tool is referenced outside deny lists or reachable via the allowlist, and none is allowed in `.claude/settings.json`. | **Planned** (T10 audit) |
 | R-SEC-4 | P0 | Editing the body after approval blocks the send (hash mismatch). | **Built** (R-INQ-3; `lane2/integration` merge 9f370fb) |
 
+### 6.12 Stretch: fetch invoice from portal (Lane 2)
+
+**STRETCH, status IN PROGRESS.** Must not delay P0, P1 or String market comps. **Deadline: if it is not working end to end on the deploy preview by Sat 22:00, it is marked NOT BUILT** and manual upload remains the only path. As of this update, `lane2/portal-fetch` has no feature commits beyond its base (dba0674), so nothing below is Built.
+
+Flow: a scheduled nudge says an invoice is due, the renter clicks Fetch, a String Browser session opens at a mock portal login, the renter signs in themselves through a String handoff link, Recoup verifies the sign-in, downloads the PDF, and feeds it into the existing upload, extraction, audit and draft path. Everything after sign-in runs automatically up to a draft. Sending still requires the renter's approval through the existing approve route (HR-3); the feature never calls approve.
+
+| ID | Pri | Requirement and acceptance criteria | Status |
+|---|---|---|---|
+| R-PRT-1 | P2 | Mock portal only, enforced in code: an allowlist permits only the deployment's own host under `/api/demo-portal`; any other host is refused before a session is created. | **Planned** (IN PROGRESS, not verified in git) |
+| R-PRT-2 | P2 | `POST /api/portal/start` creates a job, triggers the background function and returns a `jobId` in under 1 s without blocking on sign-in. `GET /api/portal/status/:id` returns job state and, only while a handoff is open, a fresh handoff URL read live from String. | **Planned** (IN PROGRESS) |
+| R-PRT-3 | P2 | Session create body sets `takeover: true`, `record: false`, `recordWindow: false`, `solve: "off"`, timeout at most 15 min and idle at least the handoff timeout; no `keepAlive`. | **Planned** (IN PROGRESS) |
+| R-PRT-4 | P2 | No passwords, cookies, storage state, or handoff / watch / CDP links are stored, logged, put in errors, or sent anywhere except straight to the renter's browser in the status response. No CAPTCHA solving. Recoup never sees the password. | **Planned** (IN PROGRESS) |
+| R-PRT-5 | P2 | The renter saying "Done" is not proof: a mock-portal element that appears only when logged in must be verified before download; otherwise the handoff is canceled and the job fails. | **Planned** (IN PROGRESS) |
+| R-PRT-6 | P2 | Downloaded file is accepted only if content type is PDF, magic is `%PDF-`, size is within the 5 MB upload limit; its sha256 is recorded. A good PDF reaches the upload pipeline with source `portal-demo`. | **Planned** (IN PROGRESS) |
+| R-PRT-7 | P2 | Teardown always runs (success, every mapped String error code, timeout): downloaded files deleted, session ended, no logged-in session survives the run. Each failure becomes a clean failed job that tells the renter to upload manually. | **Planned** (IN PROGRESS) |
+| R-PRT-8 | P2 | `portal-nudge` scheduled function writes an in-app nudge only; email is off unless `PORTAL_NUDGE_EMAIL=true`, and then only to `DEMO_RECIPIENT`. | **Planned** (IN PROGRESS) |
+| R-PRT-9 | P2 | `/api/demo-portal` serves a fake login (fake credentials shown on the page), an invoices page visible only when logged in, and a fake invoice PDF from demo data. Results are labeled DEMO DATA; manual upload is the fallback. | **Planned** (IN PROGRESS) |
+
+Terms note: String's terms restrict use on login-gated sources, so the feature is limited to the mock portal until String approves a real one in writing.
+
+### 6.13 Not to be built now
+
+| ID | Pri | Requirement | Status |
+|---|---|---|---|
+| R-ING-1 | P2 | **Email-attachment ingest**: a renter forwards invoice emails to a Recoup address; the PDF attachment enters the existing upload, extraction and audit path. Not to be built during this hackathon. | **Planned** (not scheduled; must not be described as working) |
+
 ## 7. Counts
 
-70 requirements: 50 P0, 16 P1, 4 P2. By status: 28 Built, 13 Partial, 29 Planned (P0: 25 Built, 9 Partial, 16 Planned; P1: 2 Built, 2 Partial, 12 Planned; P2: 1 Built, 3 Planned). "Built" on Lane 3 rows means built on `lane3/build` and not yet on `main`.
+81 requirements: 51 P0, 16 P1, 14 P2 (P2 includes the 10 stretch and not-now rows in 6.12 and 6.13). By status: 28 Built, 13 Partial, 40 Planned. Original 70 rows were 28 Built, 13 Partial, 29 Planned; this update added R-BIL-7 (P0, Planned) and 10 P2 Planned rows. "Built" on Lane 3 rows means built on `lane3/build` and not yet on `main`.
 
 ## 8. Milestones
 
