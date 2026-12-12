@@ -1,0 +1,10 @@
+# Netlify deploys from `main` only (link the site to main; PRs get deploy previews).
+# Next.js is auto-detected and built with Netlify's Next.js runtime; no plugin entry needed.
+[build]
+  command = "pnpm build"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"

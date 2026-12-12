@@ -1,0 +1,27 @@
+# Fill in GitHub handles, then enable "Require review from Code Owners" on main.
+# Lane 1: UI + market + pitch
+# /app/            @LANE1_HANDLE
+# /components/     @LANE1_HANDLE
+# /lib/api.ts      @LANE1_HANDLE
+# /lib/market/     @LANE1_HANDLE
+# /docs/pitch.md   @LANE1_HANDLE
+# Lane 2: Platform
+# /app/api/        @LANE2_HANDLE
+# /netlify/        @LANE2_HANDLE
+# /netlify.toml    @LANE2_HANDLE
+# /lib/store.ts    @LANE2_HANDLE
+# /lib/schemas.ts  @LANE2_HANDLE
+# /lib/fixtures.ts @LANE2_HANDLE
+# /lib/http.ts     @LANE2_HANDLE
+# /.github/        @LANE2_HANDLE
+# Lane 3: Intelligence
+# /lib/bilt/       @LANE3_HANDLE
+# /lib/detect/     @LANE3_HANDLE
+# /lib/extract/    @LANE3_HANDLE
+# /lib/explain/    @LANE3_HANDLE
+# /fixtures/       @LANE3_HANDLE
+# /scripts/bilt-sync.ts @LANE3_HANDLE
+# /docs/bilt-tools.md   @LANE3_HANDLE
+# /docs/mcp-gaps.md     @LANE3_HANDLE
+# Contracts: everyone reviews
+# /lib/contracts.ts @LANE1_HANDLE @LANE2_HANDLE @LANE3_HANDLE

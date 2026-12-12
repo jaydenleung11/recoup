@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bilt": {
+      "type": "http",
+      "url": "https://mcp.bilt.com/mcp"
+    }
+  }
+}
