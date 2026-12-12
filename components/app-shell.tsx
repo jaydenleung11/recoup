@@ -19,6 +19,7 @@ export function AppShell({ children, demo }: { children: ReactNode; demo: boolea
   const params = useSearchParams();
   const fixture = params.get("fixture");
   const q = fixture ? `?fixture=${fixture}` : "";
+  if (pathname === "/") return <main>{children}</main>;
   return (
     <div className="flex min-h-full flex-col">
       {demo ? (

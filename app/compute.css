@@ -1,0 +1,228 @@
+/* Also target the deployed marketing markup when integrating with the newer frontend. */
+:is(.recoup-home, div:has(> #how):has(> #pricing):has(> header a[href*="source=demo"])) {
+  --color-marker: #ffc0d0;
+  --color-fog: #ccc8cb;
+  --color-mist: #b6afb4;
+  --color-rule: #30292c;
+  --color-desk-2: #131012;
+  --color-desk-3: #242024;
+  --color-chalk: #fff;
+  --color-ink: #100b0d;
+  color: #fff;
+  background: #030303;
+  font-family: var(--font-geist-sans, Arial), sans-serif;
+  & > header {
+    position: relative;
+    z-index: 2;
+    max-width: 1680px;
+    margin: auto;
+    height: 80px;
+    padding-inline: 4vw;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    & > a span {
+      font:
+        400 24px/1 Arial,
+        sans-serif;
+      letter-spacing: -0.055em;
+      text-transform: uppercase;
+    }
+    & > a svg {
+      display: none;
+    }
+    & nav {
+      display: flex;
+      align-items: center;
+      gap: 2vw;
+    }
+    & nav a {
+      font-size: 14px;
+      color: #ded9dc;
+    }
+    & nav a:last-child {
+      border: 1px solid #ffffff55;
+      background: #100d10aa;
+      padding: 0 17px;
+      line-height: 36px;
+      height: 38px;
+    }
+  }
+  & a {
+    border-radius: 100px;
+    text-decoration: none;
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+  & a:focus-visible {
+    outline: 3px solid #ff98b3;
+    outline-offset: 4px;
+  }
+  & > header + section:has(h1) {
+    display: block;
+    position: relative;
+    isolation: isolate;
+    max-width: none;
+    padding: 0 0 80px;
+    margin: -80px 0 0;
+    & > div:first-child {
+      position: relative;
+      min-height: clamp(730px, 97svh, 1050px);
+      padding: 130px max(4vw, (100vw - 1540px)/2) 78px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      background:
+        linear-gradient(90deg, #030303 38%, transparent 74%),
+        linear-gradient(0deg, #030303 0%, transparent 17%),
+        url("/recoup-bloom.webp") right -6vw bottom / max(62vw, 92vh) auto no-repeat;
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(#ffffff09 1px, transparent 1px), linear-gradient(90deg, #ffffff09 1px, transparent 1px);
+        background-size: clamp(65px, 8vw, 150px) clamp(65px, 8vw, 150px);
+        mask-image: linear-gradient(black 76%, transparent);
+      }
+      &::before {
+        content: "——  Monthly rent audit";
+        white-space: pre;
+        font: 13px/1.5 monospace;
+        color: #bbb5ba;
+        margin-bottom: 26px;
+      }
+      & h1 {
+        margin: 0;
+        color: white;
+        font:
+          400 clamp(58px, 5.65vw, 94px)/0.99 Arial,
+          sans-serif;
+        max-width: 10.8em;
+        letter-spacing: -0.065em;
+        text-wrap: balance;
+        text-shadow: 0 1px 24px #0009;
+      }
+      & p {
+        margin: 26px 0 0;
+        font:
+          400 17px/1.55 Arial,
+          sans-serif;
+        color: #ddd7dc;
+        max-width: min(42vw, 500px);
+      }
+      & p:last-child {
+        font-size: 13px;
+        color: #bdb5bb;
+        margin-top: 18px;
+      }
+      & > div {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 30px;
+      }
+      & a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 48px;
+        padding: 0 23px;
+        background: #151214;
+        color: white;
+        border: 1px solid #fff4;
+        box-shadow: none;
+        font:
+          500 15px Arial,
+          sans-serif;
+      }
+      & a:first-child {
+        background: white;
+        color: black;
+      }
+      & a:hover {
+        background: #ffc0d0;
+        color: #100b0d;
+      }
+    }
+    & > div:nth-child(2) {
+      width: min(88%, 640px);
+      margin: 60px auto 0;
+      &::before {
+        content: "Sample statement  /  Demo data";
+        display: block;
+        margin-bottom: 32px;
+        color: #ffc0d0;
+        font: 13px monospace;
+      }
+    }
+  }
+  & > section:not(:has(h1)) {
+    border-color: #30292c;
+    & h2 {
+      font-weight: 400;
+      letter-spacing: -0.045em;
+      line-height: 1.08;
+    }
+    & a:hover {
+      background: #ffd9e3;
+      color: black;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & h1 {
+      animation: recoup-enter 0.65s ease-out both;
+    }
+  }
+  @media (max-width: 900px) {
+    & > header + section:has(h1) > div:first-child {
+      padding: 108px 6vw 12vw;
+      justify-content: flex-start;
+      min-height: 0;
+      background:
+        linear-gradient(0deg, #030303, transparent 12%),
+        linear-gradient(#030303 0%, transparent 42%),
+        url("/recoup-bloom.webp") center bottom / 100% auto no-repeat;
+      & h1 {
+        font-size: clamp(39px, 8.7vw, 70px);
+      }
+      & p {
+        max-width: 540px;
+        font-size: 16px;
+      }
+      & p:last-child {
+        margin-bottom: 78vw;
+        text-shadow: 0 1px 4px #000;
+      }
+      & a {
+        font-size: 14px;
+        padding: 0 16px;
+      }
+    }
+  }
+  @media (max-width: 639px) {
+    & > header nav a:not(:last-child) {
+      display: none;
+    }
+    & > header > a span {
+      font-size: 21px;
+    }
+    & > header + section:has(h1) > div:first-child > div {
+      gap: 8px;
+    }
+  }
+}
+@keyframes recoup-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
