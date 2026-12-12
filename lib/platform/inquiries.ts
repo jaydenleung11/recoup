@@ -26,7 +26,12 @@ interface Approval {
   /** Durable sent marker: set when the mailer send succeeds, or when the renter marks a mailto inquiry sent. */
   sentAt?: string;
   sentHash?: string;
+  /** Set just before the mailer send; treated as sent by other instances until stale. */
+  sendingAt?: string;
 }
+
+/** A sending marker older than this is treated as a crashed send that may be retried. */
+const SENDING_STALE_MS = 2 * 60 * 1000;
 
 const draftKey = (id: string) => `draft/${id}`;
 const approvalKey = (id: string) => `approval/${id}`;
@@ -43,6 +48,7 @@ const UNSENT: InquiryStatus[] = ["drafted", "approved", "failed"];
 function isSent(a: Approval | undefined, t: InquiryThread | undefined): boolean {
   return (
     !!a?.sentAt ||
+    (!!a?.sendingAt && Date.now() - Date.parse(a.sendingAt) < SENDING_STALE_MS) ||
     !!t?.gmailThreadId ||
     !!t?.events.some((e) => e.type === "sent") ||
     (!!t && SENT_OR_BEYOND.includes(t.status))
@@ -89,8 +95,22 @@ export async function listThreads(mode: FixtureMode): Promise<InquiryThread[]> {
   return [...fixtureThreads().filter((t) => !storedIds.has(t.id)), ...stored];
 }
 
+/** In-flight approvals per inquiry id in this instance: a concurrent call waits, then re-evaluates. */
+const inFlight = new Map<string, Promise<InquiryThread>>();
+
 /** Throws HttpError 404 draft_not_found, 400 recipient_not_allowed, 409 already_sent. */
 export async function approveAndSend(id: string, p: ApproveInquiryRequest): Promise<InquiryThread> {
+  while (inFlight.has(id)) await inFlight.get(id)!.catch(() => undefined);
+  const run = approveOnce(id, p);
+  inFlight.set(id, run);
+  try {
+    return await run;
+  } finally {
+    if (inFlight.get(id) === run) inFlight.delete(id);
+  }
+}
+
+async function approveOnce(id: string, p: ApproveInquiryRequest): Promise<InquiryThread> {
   const store = getStore();
   const draft = await getDraft(id);
   if (!draft) throw new HttpError(404, "draft_not_found", `No draft ${id}`);
@@ -149,6 +169,7 @@ async function sendApproved(thread: InquiryThread, p: ApproveInquiryRequest): Pr
 
   let next: InquiryThread;
   if (mailerKind() === "gmail") {
+    await store.set<Approval>(approvalKey(thread.id), { ...stored, sendingAt: now() });
     try {
       const { threadId } = await getMailer().send(email);
       await store.set<Approval>(approvalKey(thread.id), { ...stored, sentAt: now(), sentHash: stored.hash });
@@ -159,6 +180,7 @@ async function sendApproved(thread: InquiryThread, p: ApproveInquiryRequest): Pr
         events: [...thread.events, event("sent", "Inquiry sent to the property manager.")],
       };
     } catch {
+      await store.set<Approval>(approvalKey(thread.id), stored); // clear the sending marker
       next = {
         ...thread,
         status: "failed",

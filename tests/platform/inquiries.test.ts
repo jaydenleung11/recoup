@@ -301,3 +301,43 @@ describe("durable sent marker (status edits cannot unlock a resend)", () => {
     expect(mailer.send).not.toHaveBeenCalled();
   });
 });
+
+describe("single-flight approve", () => {
+  it("two concurrent identical approves send exactly once and return the same thread", async () => {
+    await saveDraft(draft());
+    let release!: () => void;
+    mailer.send.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ messageId: "msg-1", threadId: "gmail-thread-1" });
+        }),
+    );
+    const both = Promise.all([approveAndSend(draft().id, payload()), approveAndSend(draft().id, payload())]);
+    await vi.waitFor(() => expect(release).toBeTypeOf("function"));
+    release();
+    const [a, b] = await both;
+    expect(mailer.send).toHaveBeenCalledTimes(1);
+    expect(a.id).toBe(b.id);
+    expect(a.status).toBe("sent");
+    expect(b.status).toBe("sent");
+  });
+
+  it("a fresh sending marker from another instance counts as sent; a stale one does not", async () => {
+    await saveDraft(draft());
+    mailer.kind = "mailto";
+    await approveAndSend(draft().id, payload());
+    mailer.kind = "gmail";
+    const store = getStore();
+    const key = `approval/${draft().id}`;
+    const approval = (await store.get<Record<string, unknown>>(key))!;
+    await store.set(key, { ...approval, sendingAt: new Date().toISOString() });
+    await expect(approveAndSend(draft().id, payload({ body: "changed" }))).rejects.toMatchObject({
+      status: 409,
+      code: "already_sent",
+    });
+    await store.set(key, { ...approval, sendingAt: new Date(Date.now() - 3 * 60 * 1000).toISOString() });
+    const t = await approveAndSend(draft().id, payload({ body: "changed" }));
+    expect(t.status).toBe("sent");
+    expect(mailer.send).toHaveBeenCalledTimes(1);
+  });
+});
