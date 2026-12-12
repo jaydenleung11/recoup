@@ -1,0 +1,385 @@
+.scroll-guide {
+  --read: 0;
+  --edge: clamp(12px, calc(3.2vw - 21px), 42px);
+}
+.scroll-meter {
+  position: fixed;
+  z-index: 24;
+  inset: 0 0 auto;
+  height: 2px;
+  pointer-events: none;
+  transform-origin: left;
+  transform: scaleX(var(--read));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pink) 65%, transparent), var(--pink) 93%, white);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--pink) 56%, transparent);
+}
+.chapter-dots,
+.return-button {
+  position: fixed;
+  right: var(--edge);
+  z-index: 19;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.28s,
+    translate 0.35s,
+    visibility 0.28s;
+}
+.chapter-dots {
+  top: 50%;
+  translate: 8px -50%;
+  display: grid;
+}
+.scroll-guide[data-chapters] .chapter-dots,
+.scroll-guide[data-return] .return-button {
+  opacity: 1;
+  visibility: visible;
+}
+.scroll-guide[data-chapters] .chapter-dots {
+  translate: 0 -50%;
+}
+.chapter-dots a {
+  position: relative;
+  width: 42px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+.chapter-dots a:after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: #ffffff5e;
+  border-radius: 12px;
+  transition:
+    height 0.35s,
+    background 0.3s,
+    box-shadow 0.3s;
+}
+.chapter-dots a[aria-current]:after {
+  height: 23px;
+  background: var(--pink);
+  box-shadow: 0 0 13px color-mix(in srgb, var(--pink) 45%, transparent);
+}
+.chapter-dots a:is(:hover, :focus-visible):after {
+  background: #fff;
+}
+.chapter-dots span {
+  position: absolute;
+  right: 94%;
+  white-space: nowrap;
+  background: #19171bf5;
+  color: #fff;
+  border: 1px solid var(--line);
+  padding: 6px 13px;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  opacity: 0;
+  transform: translateX(7px);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+  pointer-events: none;
+}
+.chapter-dots a:is(:hover, :focus-visible) span {
+  opacity: 1;
+  transform: none;
+}
+.return-button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  color: var(--pink);
+  border-radius: 50%;
+  box-shadow: 0 5px 20px #0004;
+  background:
+    radial-gradient(circle closest-side, var(--surface) 90%, transparent 94%),
+    conic-gradient(var(--pink) calc(1turn * var(--read)), var(--line) 0);
+  translate: 0 10px;
+}
+.scroll-guide[data-return] .return-button {
+  translate: 0 0;
+}
+.return-button svg {
+  transition: transform 0.22s;
+}
+.return-button:hover svg {
+  transform: translateY(-3px);
+}
+@media (max-width: 960px) {
+  .chapter-dots {
+    display: none;
+  }
+  .scroll-guide:has(.chapter-dots) .return-button {
+    bottom: calc(46px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .intro {
+      view-timeline-name: --cover;
+    }
+    .intro .bloom:not([data-paused="true"]) .canopy-art {
+      animation: canopy-depth linear both;
+      animation-timeline: --cover;
+      animation-range: exit 0% exit 95%;
+    }
+    .intro .hero-copy {
+      animation: copy-depth linear both;
+      animation-timeline: --cover;
+      animation-range: exit 0% exit 88%;
+    }
+    .recoup-home .section h2 {
+      animation: heading-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 23%;
+    }
+    .recoup-home .statement {
+      view-timeline-name: --statement;
+      position: relative;
+      animation: bill-tilt linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 65%;
+    }
+    .recoup-home .statement:before {
+      content: "";
+      position: absolute;
+      z-index: 2;
+      inset-inline: 4%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--pink) 16%, white, var(--pink) 84%, transparent);
+      box-shadow: 0 0 12px 1px var(--pink);
+      pointer-events: none;
+      animation: scan-paper linear both;
+      animation-timeline: --statement;
+      animation-range: entry 10% entry 100%;
+    }
+    .recoup-home .lines > :is(details, p),
+    .workpage .rp-listing,
+    .workpage .finding-row .finding-icon,
+    .workpage .mail-thread > svg {
+      animation: read-line linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 15%;
+    }
+    .recoup-home .pricegrid .panel {
+      --side: 1;
+      animation: deal-card linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+    .recoup-home .pricegrid .panel:last-child {
+      --side: -1;
+    }
+    .workpage .sky-chart {
+      view-timeline-name: --horizon;
+    }
+    .workpage .sky-night svg {
+      animation: moonrise linear both;
+      animation-timeline: --horizon;
+      animation-range: entry 0% exit 100%;
+    }
+    .workpage .tower .tower-windows {
+      animation: lights-on linear both;
+      animation-timeline: --horizon;
+      animation-range: entry 22% entry 85%;
+    }
+  }
+}
+@keyframes canopy-depth {
+  to {
+    transform: translateY(7%) scale(1.16);
+  }
+}
+@keyframes copy-depth {
+  to {
+    translate: 0 12%;
+    opacity: 0.4;
+  }
+}
+@keyframes heading-rise {
+  from {
+    opacity: 0.28;
+    translate: 0 20px;
+  }
+  to {
+    opacity: 1;
+    translate: 0;
+  }
+}
+@keyframes bill-tilt {
+  from {
+    opacity: 0.42;
+    transform: perspective(900px) rotateX(13deg) rotateZ(-4deg) scale(0.93);
+  }
+}
+@keyframes scan-paper {
+  0% {
+    top: 5%;
+    opacity: 0;
+  }
+  16%,
+  83% {
+    opacity: 0.92;
+  }
+  100% {
+    top: 94%;
+    opacity: 0;
+  }
+}
+@keyframes read-line {
+  from {
+    translate: 18px 0;
+    opacity: 0.27;
+  }
+}
+@keyframes deal-card {
+  from {
+    transform: translateX(calc(16% * var(--side))) rotate(calc(-6deg * var(--side))) scale(0.9);
+    opacity: 0.5;
+  }
+}
+@keyframes moonrise {
+  from {
+    translate: 0 80px;
+  }
+  to {
+    translate: 50px -35px;
+  }
+}
+@keyframes lights-on {
+  from {
+    opacity: 0.22;
+    clip-path: inset(96% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+
+.scroll-ribbon {
+  position: relative;
+  height: clamp(94px, 9.3vw, 170px);
+  pointer-events: none;
+  color: var(--pink);
+}
+.scroll-ribbon canvas {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  height: 185%;
+  width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .hero-copy h1 em {
+      background: linear-gradient(108deg, var(--pink) 38%, #fff 50%, var(--pink) 62%) 100% 0 / 275% 100%;
+      color: transparent;
+      background-clip: text;
+      animation: polish linear both;
+      animation-timeline: --cover;
+      animation-range: exit 0% exit 55%;
+    }
+    .recoup-home #how {
+      view-timeline-name: --paper;
+    }
+    .recoup-home #how h2 em {
+      background: linear-gradient(100deg, var(--pink) 38%, #fff 50%, color-mix(in srgb, var(--pink) 65%, white) 62%)
+        100% 0/275% 100%;
+      color: transparent;
+      background-clip: text;
+      animation: polish both linear;
+      animation-timeline: --paper;
+      animation-range: contain 0% contain 100%;
+    }
+    .recoup-home #sample details {
+      view-timeline-name: --charge;
+    }
+    .charge-share {
+      animation: measure-charge both linear;
+      animation-timeline: --charge;
+      animation-range: entry 25% cover 32%;
+    }
+    .recoup-home footer {
+      view-timeline-name: --closing;
+    }
+    .closing-mark span span,
+    .closing-mark svg path {
+      animation: fold-letter both cubic-bezier(0.18, 0.7, 0.24, 1);
+      animation-timeline: --closing;
+      animation-range: entry var(--start, 5%) entry var(--end, 65%);
+    }
+    .closing-mark > svg path {
+      animation-name: fold-layer;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .closing-mark > svg path:nth-child(2) {
+      --start: 12%;
+      --end: 70%;
+    }
+    .closing-mark > svg path:first-child {
+      --start: 20%;
+      --end: 78%;
+    }
+    .closing-mark span span:nth-child(2) {
+      --start: 10%;
+      --end: 70%;
+    }
+    .closing-mark span span:nth-child(3) {
+      --start: 15%;
+      --end: 75%;
+    }
+    .closing-mark span span:nth-child(4) {
+      --start: 20%;
+      --end: 80%;
+    }
+    .closing-mark span span:nth-child(5) {
+      --start: 25%;
+      --end: 85%;
+    }
+    .closing-mark span span:nth-child(6) {
+      --start: 30%;
+      --end: 90%;
+    }
+  }
+}
+@media (forced-colors: active) {
+  .recoup-home :is(.hero-copy h1, #how h2) em {
+    color: CanvasText;
+  }
+}
+@keyframes polish {
+  to {
+    background-position: 0% 0;
+  }
+}
+@keyframes measure-charge {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fold-letter {
+  from {
+    opacity: 0.15;
+    transform: perspective(650px) translateY(0.55em) rotateX(-63deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(650px) translateY(0) rotateX(0);
+  }
+}
+@keyframes fold-layer {
+  from {
+    opacity: 0.1;
+    transform: translateY(120%) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

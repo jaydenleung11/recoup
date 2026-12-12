@@ -1,0 +1,175 @@
+.credit-lab {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.credit-lab > .muted {
+  margin-top: 6px;
+  font-size: 0.9rem;
+}
+.credit-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: 14px;
+  padding-block: 15px 20px;
+}
+@container (min-width:495px) {
+  .credit-layout {
+    grid-template-columns: 43% 1fr;
+    gap: 5%;
+    padding-block: 24px;
+  }
+}
+.credit-ring {
+  position: relative;
+  width: min(100%, 240px);
+  margin: auto;
+  aspect-ratio: 1;
+  background: radial-gradient(ellipse, #ffbaca09, transparent 68%);
+}
+.credit-ring svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.credit-ring path {
+  stroke-width: 26;
+  cursor: pointer;
+  transform-origin: 125px 125px;
+  transition:
+    stroke-width 0.22s,
+    stroke-opacity 0.25s,
+    transform 0.32s cubic-bezier(0.2, 1.4, 0.6, 1);
+}
+.credit-ring path[aria-pressed="false"] {
+  stroke-opacity: 0.2;
+  stroke-width: 19;
+}
+.credit-ring path.is-active,
+.credit-ring path:hover,
+.credit-ring path:focus-visible {
+  stroke-width: 31;
+  transform: scale(1.03);
+  stroke-opacity: 1;
+}
+.credit-ring path[aria-pressed="false"]:is(.is-active, :hover, :focus-visible) {
+  stroke-opacity: 0.5;
+}
+.credit-ring path:focus-visible {
+  outline: none;
+  filter: drop-shadow(0 0 4px #ffffffbf);
+}
+.credit-readout {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+.credit-readout strong {
+  color: var(--ink);
+  font-weight: 530;
+  font-size: clamp(1.6rem, 7cqw, 2.45rem);
+  letter-spacing: -0.06em;
+  line-height: 1.15;
+  margin-bottom: 9px;
+}
+.credit-readout b {
+  color: #b9e8d6;
+  font-size: 1.06rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.credit-options {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.credit-options span {
+  margin-right: auto;
+}
+.credit-options button {
+  padding-block: 8px;
+  color: var(--pink);
+}
+.credit-options button:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.credit-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 12px 2px;
+  cursor: pointer;
+  position: relative;
+  font-size: 0.9rem;
+}
+.credit-choice.is-active,
+.credit-choice:hover {
+  background: #ffffff05;
+}
+.credit-choice input {
+  opacity: 0;
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+}
+.credit-choice input:focus-visible + span {
+  outline: 2px solid white;
+  outline-offset: 4px;
+}
+.credit-choice span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid;
+  flex-shrink: 0;
+  color: #21151d;
+  transition: background-color 0.25s;
+}
+.credit-choice b {
+  margin-left: auto;
+  font-weight: 500;
+}
+.credit-choice:has(input:not(:checked)) {
+  color: var(--muted);
+}
+.credit-note {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .credit-ring path {
+    animation: credit-in 0.42s cubic-bezier(0.15, 0.9, 0.3, 1) backwards;
+  }
+  .credit-readout strong {
+    animation: credit-total 0.22s ease-out;
+  }
+}
+@keyframes credit-in {
+  from {
+    transform: scale(0.78) rotate(-18deg);
+    opacity: 0;
+  }
+}
+@keyframes credit-total {
+  from {
+    transform: translateY(3px) scale(0.96);
+    opacity: 0.5;
+  }
+}

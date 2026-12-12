@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-
 export const metadata: Metadata = {
-  title: "Recoup",
+  title: "Recoup — Your rent, double-checked",
   description: "Paying rent is automated. Checking it should be too.",
 };
 
@@ -19,13 +15,13 @@ const demo = process.env.DATA_SOURCE !== "live" && process.env.DATA_SOURCE !== "
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html data-scroll-behavior="smooth" lang="en" className="dark h-full antialiased">
       <body className="flex min-h-full flex-col">
         <TooltipProvider>
           <Suspense fallback={null}>
             <AppShell demo={demo}>{children}</AppShell>
           </Suspense>
-          <Toaster />
+          <Toaster theme="dark" />
         </TooltipProvider>
       </body>
     </html>

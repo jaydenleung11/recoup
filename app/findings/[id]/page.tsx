@@ -1,27 +1,33 @@
 "use client";
-// Stub (Lane 1 owns): finding detail + explanation.
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { JsonView } from "@/components/json-view";
-import { useApi } from "@/components/use-api";
+import { Evidence } from "@/components/evidence";
+import { InquiryPending } from "@/components/inquiry-kit";
+import { useApi, useFixture } from "@/components/use-api";
 import { api } from "@/lib/api";
 
 export default function FindingPage() {
   const { id } = useParams<{ id: string }>();
-  const explanation = useApi((f) => api.explainFinding(id, f), [id]);
-  const audit = useApi(
-    async (f) => {
-      const found = (await api.audit(f)).findings.find((x) => x.id === id);
-      if (!found) throw new Error(`No finding ${id}`);
-      return found;
-    },
-    [id],
-  );
+  const f = useFixture();
+  const state = useApi(api.audit);
+  const found = state.status === "ok" && state.data.findings.find((item) => item.id === id);
   return (
-    <>
-      <h1 className="text-2xl font-semibold">Finding</h1>
-      <p className="text-sm text-muted-foreground">Review any amendments before contacting management.</p>
-      <JsonView title="Explanation" description={`GET /api/findings/${id}/explain`} state={explanation} />
-      <JsonView title="Evidence" description="From GET /api/audit" state={audit} />
-    </>
+    <div className="stack max-w-3xl mx-auto">
+      <div className="page-head">
+        <h1 className="page-title">Evidence</h1>
+        <Link className="btn secondary" href={"/dashboard" + (f ? "?fixture=" + f : "")}>
+          View audit
+        </Link>
+      </div>
+      {found ? (
+        <div className="panel">
+          <Evidence finding={found} />
+        </div>
+      ) : state.status === "ok" ? (
+        <p>This finding isn’t in the selected audit.</p>
+      ) : (
+        <InquiryPending error={state.status === "error" ? state.error : undefined} />
+      )}
+    </div>
   );
 }

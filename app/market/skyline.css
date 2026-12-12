@@ -1,0 +1,315 @@
+.skyline.panel {
+  padding: 0;
+  overflow: clip;
+  background: linear-gradient(140deg, #18111f, #161317);
+}
+.skyline header,
+.sky-budget,
+.sky-caption {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px clamp(18px, 2.3vw, 30px);
+}
+.sky-metric {
+  display: grid;
+  justify-items: end;
+}
+.sky-metric b {
+  font-size: 1.9rem;
+  font-weight: 480;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  color: var(--pink);
+}
+.sky-metric span {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.sky-chart {
+  height: clamp(240px, 24vw, 322px);
+  background: linear-gradient(#18132000, #513457 65%, #dc8c90);
+  position: relative;
+  isolation: isolate;
+  padding: 0 6%;
+  overflow: hidden;
+}
+.sky-chart:before,
+.sky-chart:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  height: 51%;
+  background: #1e153277;
+  clip-path: polygon(
+    0 20%,
+    4% 20%,
+    4% 45%,
+    10% 45%,
+    10% 14%,
+    14% 14%,
+    14% 29%,
+    20% 29%,
+    20% 54%,
+    23% 54%,
+    23% 18%,
+    28% 18%,
+    28% 22%,
+    31% 22%,
+    31% 8%,
+    34% 8%,
+    34% 50%,
+    42% 50%,
+    42% 40%,
+    48% 40%,
+    48% 12%,
+    53% 12%,
+    53% 50%,
+    60% 50%,
+    60% 15%,
+    69% 15%,
+    69% 47%,
+    74% 47%,
+    74% 39%,
+    80% 39%,
+    80% 6%,
+    84% 6%,
+    84% 41%,
+    88% 41%,
+    88% 2%,
+    94% 2%,
+    94% 30%,
+    97% 30%,
+    97% 10%,
+    100% 10%,
+    100% 100%,
+    0 100%
+  );
+  z-index: -1;
+}
+.sky-chart:after {
+  height: 31%;
+  transform: scaleX(-1);
+  background: #1d192bc9;
+}
+.sky-night svg {
+  position: absolute;
+  top: 8%;
+  left: 5%;
+  filter: drop-shadow(0 0 18px #ffb7aaba);
+}
+.sky-night i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 100%;
+  background: #fff9;
+  box-shadow: 0 0 4px white;
+}
+.sky-columns {
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  gap: clamp(5px, 2vw, 32px);
+}
+.tower {
+  position: relative;
+  flex: 1;
+  max-width: 122px;
+  height: var(--height);
+  transition:
+    height 0.45s,
+    filter 0.25s;
+  min-width: 0;
+  --lamp: #504459;
+  --edge: #887489;
+  --hue: #352e46;
+  --side: #201b2b;
+}
+.tower[data-lit="true"] {
+  --lamp: #ffd29c;
+  --edge: #ffb4c3;
+  --hue: #753f5a;
+  --side: #40233c;
+}
+.tower:is([data-highlight="true"], [aria-pressed="true"]) {
+  --lamp: #e6fbff;
+  --edge: #c9f5ff;
+  --hue: #38526a;
+  --side: #11283c;
+  filter: drop-shadow(0 -3px 16px #94e5ff59);
+}
+.building {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 9px 18% 0 10%;
+  position: relative;
+  border-top: 3px solid var(--edge);
+  background: linear-gradient(to right, transparent 90%, var(--side) 90%), linear-gradient(var(--hue), #1b1525 110%);
+  transform-origin: bottom;
+}
+.building:before,
+.building:after {
+  position: absolute;
+  content: "";
+  background: var(--side);
+  bottom: 100%;
+  left: 11%;
+  width: 34%;
+  height: 8px;
+  border-top: 2px solid var(--edge);
+}
+.building:after {
+  width: 2px;
+  height: 14px;
+  left: 75%;
+}
+.tower:nth-child(2n) .building:before {
+  width: 70%;
+  height: 11px;
+}
+.tower:nth-child(3n) .building:after {
+  height: 23px;
+}
+.tower-windows {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(5, 1fr);
+  grid-auto-rows: 7px;
+  overflow: hidden;
+  height: 100%;
+}
+.tower-windows i {
+  background: var(--lamp);
+  transition: background-color 0.25s;
+  box-shadow: 0 0 5px color-mix(in srgb, var(--lamp) 26%, transparent);
+}
+.tower-label {
+  z-index: 2;
+  position: absolute;
+  top: -43px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(0.8rem, 1.12vw, 1rem);
+  color: white;
+  text-shadow: 0 1px 6px #000;
+  white-space: nowrap;
+  background: #1c1727ed;
+  border-radius: 7px;
+  padding: 2px 6px;
+}
+.budget-line {
+  border-top: 2px dashed #ffe6c588;
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  transition: bottom 90ms linear;
+  box-shadow: 0 0 10px #ffc67448;
+}
+.sky-budget {
+  background: #ffffff04;
+  font-size: 0.96rem;
+}
+.sky-budget input {
+  flex: 1;
+  min-width: 60px;
+  accent-color: var(--pink);
+  cursor: ew-resize;
+  height: 30px;
+}
+.sky-caption {
+  justify-content: start;
+  color: var(--muted);
+  font-size: 0.93rem;
+  min-height: 72px;
+}
+.sky-caption svg,
+.sky-caption b {
+  color: var(--pink);
+  flex-shrink: 0;
+}
+@media (max-width: 700px) {
+  .tower-windows {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    grid-auto-rows: 5px;
+  }
+  .sky-chart {
+    padding: 0 4%;
+  }
+  .tower-label {
+    display: none;
+  }
+  .tower[data-highlight="true"] .tower-label {
+    display: block;
+    top: -34px;
+  }
+  .tower[data-highlight="true"] {
+    z-index: 1;
+  }
+  .tower:first-child .tower-label {
+    left: 5%;
+    transform: none;
+  }
+  .tower:last-child .tower-label {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+  .sky-budget {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    gap: 4px;
+  }
+  .sky-budget input {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .skyline header {
+    align-items: start;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .sky-metric {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .sky-caption {
+    align-items: start;
+    min-height: 92px;
+    font-size: 0.9rem;
+  }
+  .sky-chart:has(.tower:only-child) .tower-windows {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .building {
+    animation: raise-city 0.75s cubic-bezier(0.19, 0.7, 0.18, 1) var(--delay) backwards;
+  }
+  .tower-label,
+  .sky-caption p {
+    animation: appear 0.4s ease-out backwards;
+  }
+  .sky-night i {
+    animation: twinkle 3s ease-in-out infinite alternate;
+  }
+}
+@keyframes raise-city {
+  from {
+    transform: scaleY(0.05);
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.18;
+  }
+  to {
+    opacity: 1;
+  }
+}
