@@ -1,7 +1,6 @@
 // Draft ids are unique per draft: `<fixtureDraftId>-<8 hex>`. Two drafts never overwrite or affect each other.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InquiryDraft } from "../../lib/contracts";
-import { loadFixture } from "../../lib/fixtures";
 import { getDraft, listThreads } from "../../lib/platform/inquiries";
 import { getStore } from "../../lib/store";
 import { POST as draftPOST } from "../../app/api/inquiries/draft/route";
@@ -10,7 +9,19 @@ import { POST as approvePOST } from "../../app/api/inquiries/[id]/approve/route"
 const DEMO_TO = "renter-demo@example.com";
 const DUPLICATE = "f-2026-12-duplicate-charge";
 const UNEXPLAINED = "f-2026-12-unexplained-fee";
-const ID_SHAPE = new RegExp(`^${loadFixture("demo.draft").id}-[0-9a-f]{8}$`);
+// The base id is whatever draftInquiry returns (the stub's fixture id, or Lane 3's real one); the route appends -<8 hex>.
+const generated = vi.hoisted(() => ({ baseIds: [] as string[] }));
+vi.mock("../../lib/explain", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../lib/explain")>();
+  return {
+    ...actual,
+    draftInquiry: async (...args: Parameters<typeof actual.draftInquiry>) => {
+      const d = await actual.draftInquiry(...args);
+      generated.baseIds.push(d.id);
+      return d;
+    },
+  };
+});
 
 const json = (url: string, body: unknown) =>
   new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -36,6 +47,7 @@ beforeEach(async () => {
   vi.stubEnv("DEMO_RECIPIENT", DEMO_TO);
   vi.stubEnv("ALLOW_REAL_RECIPIENTS", "false");
   for (const k of ["GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN"]) vi.stubEnv(k, ""); // mailto: never sends
+  generated.baseIds.length = 0;
   await clearStore();
 });
 afterEach(async () => {
@@ -47,7 +59,11 @@ afterEach(async () => {
 
 describe("unique draft ids", () => {
   it("ids look like <fixtureId>-<8 hex>", async () => {
-    expect((await draft(DUPLICATE)).id).toMatch(ID_SHAPE);
+    const d = await draft(DUPLICATE);
+    expect(generated.baseIds).toHaveLength(1);
+    expect(d.id).toMatch(/^[A-Za-z0-9-]+-[0-9a-f]{8}$/);
+    expect(d.id.startsWith(`${generated.baseIds[0]}-`)).toBe(true);
+    expect(d.id.slice(generated.baseIds[0].length + 1)).toMatch(/^[0-9a-f]{8}$/);
   });
 
   it("two drafts for different findings get different ids, and both stay fetchable", async () => {
