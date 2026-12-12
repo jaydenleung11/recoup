@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { AppLink } from "@/components/app-link";
 import { PageHeader, SectionLabel } from "@/components/app/page-header";
 import { ErrorBlock, LoadingBlock } from "@/components/app/states";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -23,10 +23,14 @@ import { useFixture, useFixtureQuery } from "@/components/use-api";
 import { api, ApiClientError } from "@/lib/api";
 import type { InquiryDraft } from "@/lib/contracts";
 import { looksLikeEmail } from "@/lib/ui";
+import { cn } from "@/lib/utils";
 
 const PLACEHOLDER = /\[Your name\]/i;
 
-type Load = { status: "loading" } | { status: "error"; error: string } | { status: "ready"; draft: InquiryDraft };
+type Load =
+  | { status: "loading" }
+  | { status: "error"; error: string; existingId?: string }
+  | { status: "ready"; draft: InquiryDraft };
 
 export function InquiryComposer({ findingIds }: { findingIds: string[] }) {
   const fixture = useFixture();
@@ -41,7 +45,14 @@ export function InquiryComposer({ findingIds }: { findingIds: string[] }) {
     started.current = key;
     api.draftInquiry(findingIds, fixture).then(
       (draft) => setLoad({ status: "ready", draft }),
-      (err: unknown) => setLoad({ status: "error", error: err instanceof Error ? err.message : String(err) }),
+      (err: unknown) => {
+        // The server refuses a second inquiry for a finding that already has an open one: point at that one.
+        const existingId =
+          err instanceof ApiClientError && err.code === "inquiry_exists"
+            ? /\(([^)]+)\)/.exec(err.message)?.[1]
+            : undefined;
+        setLoad({ status: "error", error: err instanceof Error ? err.message : String(err), existingId });
+      },
     );
   }, [key, findingIds, fixture]);
 
@@ -64,6 +75,25 @@ export function InquiryComposer({ findingIds }: { findingIds: string[] }) {
           description="Nothing is sent. You'll review it first."
         />
         <LoadingBlock rows={2} label="Drafting your inquiry" />
+      </>
+    );
+  }
+  if (load.existingId) {
+    return (
+      <>
+        <PageHeader eyebrow="New inquiry" title="You already have an inquiry open for this" />
+        <div className="flex flex-col items-start gap-3 border border-foreground/10 p-6 sm:p-8">
+          <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
+            We don&apos;t send a second message about a charge you have already asked about. Follow up on the open
+            inquiry instead.
+          </p>
+          <AppLink
+            href={`/inquiries/${encodeURIComponent(load.existingId)}`}
+            className={cn(buttonVariants({ size: "lg" }), "h-11 rounded-full px-6")}
+          >
+            View inquiry
+          </AppLink>
+        </div>
       </>
     );
   }
