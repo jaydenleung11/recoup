@@ -3,10 +3,8 @@ import { runAudit } from "@/lib/detect";
 import { draftInquiry } from "@/lib/explain";
 import { fixtureMode } from "@/lib/fixtures";
 import { apiError, getSnapshotFor, handle, ok, readJson } from "@/lib/http";
-import { getDraft, listThreads, saveDraft, scopeOf } from "@/lib/platform/inquiries";
+import { getDraft, isOpenThread, listThreads, saveDraft, scopeOf } from "@/lib/platform/inquiries";
 import { DraftRequestSchema, InquiryDraftSchema } from "@/lib/schemas";
-
-const TERMINAL = ["resolved", "closed"];
 
 export const POST = handle(async (req: Request) => {
   const { findingIds } = await readJson(req, DraftRequestSchema);
@@ -18,7 +16,7 @@ export const POST = handle(async (req: Request) => {
   // One open inquiry per finding: refuse to draft a second while a non-terminal thread covers any of them.
   const wanted = new Set(findings.map((f) => f.id));
   const existing = (await listThreads(mode)).find(
-    (t) => !TERMINAL.includes(t.status) && t.findingIds.some((id) => wanted.has(id)),
+    (t) => isOpenThread(t) && t.findingIds.some((id) => wanted.has(id)),
   );
   if (existing) {
     return apiError(409, "inquiry_exists", `An open inquiry (${existing.id}) already covers this finding`);
