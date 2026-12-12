@@ -1,8 +1,10 @@
-// Scheduled function (Lane 2 owns). TODO(lane2): monthly Rent Check-in nudge (retention loop). Stub: logs only.
+// Scheduled function (Lane 2 owns). Records the monthly Rent Check-in for the UI. Never sends email.
 import type { Config } from "@netlify/functions";
+import { runMonthlyCheckin } from "../../lib/platform/checkin";
 
 async function monthlyCheckin(_req: Request) {
-  console.log("[monthly-checkin] stub run: no check-ins sent");
+  const { period } = await runMonthlyCheckin();
+  console.log(`[monthly-checkin] recorded ${period}`);
 }
 
 export default monthlyCheckin;
