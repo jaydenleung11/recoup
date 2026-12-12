@@ -1,9 +1,10 @@
 // lib/http.ts. Route helpers (Lane 2 owns): typed JSON responses, ApiError, request parsing, and the GetSnapshot seam.
 import { unstable_rethrow } from "next/navigation";
 import { ZodError, type z } from "zod";
-import type { ApiError, HousingSnapshot } from "./contracts";
-import { BadRequest, HttpError, isFixtureMode } from "./errors";
+import type { ApiError, HousingSnapshot, Invoice } from "./contracts";
+import { BadRequest, HttpError, dataSource, isFixtureMode } from "./errors";
 import { fixtureMode, fixturePrefix, loadFixture } from "./fixtures";
+import { listDoneDocuments } from "./platform/uploads";
 import { getStore } from "./store";
 
 export function ok<S extends z.ZodType>(schema: S, data: z.infer<S>, init?: ResponseInit): Response {
@@ -63,8 +64,26 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
   };
 }
 
-/** GetSnapshot seam (Lane 2): stored snapshot (from bilt:sync / uploads) unless in fixture mode, else the fixture for this request's mode. */
+/**
+ * Build a snapshot from done extraction jobs only (DATA_SOURCE=upload): the lease with the latest startDate (renewal
+ * documents never count), invoices de-duplicated by id and oldest period first, no payments. No lease -> 409.
+ */
+async function snapshotFromUploads(): Promise<HousingSnapshot> {
+  const docs = await listDoneDocuments();
+  const leases = docs.flatMap((d) => (d.kind === "lease" && d.lease ? [d.lease] : []));
+  if (leases.length === 0) {
+    throw new HttpError(409, "snapshot_incomplete", "Upload a lease to build your housing snapshot");
+  }
+  const lease = leases.reduce((a, b) => (b.startDate > a.startDate ? b : a));
+  const byId = new Map<string, Invoice>();
+  for (const d of docs) if (d.kind === "invoice" && d.invoice && !byId.has(d.invoice.id)) byId.set(d.invoice.id, d.invoice);
+  const invoices = [...byId.values()].sort((a, b) => a.period.localeCompare(b.period));
+  return { source: "upload", fetchedAt: new Date().toISOString(), lease, payments: [], invoices };
+}
+
+/** GetSnapshot seam (Lane 2): upload mode builds from uploads; live uses the stored ingest snapshot; fixture mode the fixtures. */
 export async function getSnapshotFor(req: Request, userId = "demo"): Promise<HousingSnapshot> {
+  if (dataSource() === "upload") return snapshotFromUploads();
   if (!isFixtureMode()) {
     const stored = await getStore().get<HousingSnapshot>(`snapshot/${userId}`);
     if (stored) return stored;
