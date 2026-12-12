@@ -358,3 +358,40 @@ describe("retry after a failed send", () => {
     expect(await mailer.send.mock.results[1].value).toEqual({ messageId: "msg-1", threadId: "gmail-thread-1" });
   });
 });
+
+describe("delivered but the sent marker write fails", () => {
+  it("never marks a delivered inquiry failed and never sends it again", async () => {
+    await saveDraft(draft());
+    const store = getStore();
+    const realSet = store.set.bind(store);
+    vi.spyOn(store, "set").mockImplementation(async (key: string, value: unknown) => {
+      if (key.startsWith("approval/") && (value as { sentAt?: string }).sentAt) throw new Error("blob down");
+      return realSet(key, value);
+    });
+    await expect(approveAndSend(draft().id, payload())).rejects.toMatchObject({
+      status: 500,
+      code: "send_state_unrecorded",
+    });
+    expect((await getThread(draft().id))?.status).not.toBe("failed");
+    await approveAndSend(draft().id, payload()).catch(() => undefined);
+    await expect(approveAndSend(draft().id, payload({ body: "changed" }))).rejects.toMatchObject({ status: 409 });
+    expect(mailer.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("a single failed marker write is retried and the send is recorded", async () => {
+    await saveDraft(draft());
+    const store = getStore();
+    const realSet = store.set.bind(store);
+    let thrown = false;
+    vi.spyOn(store, "set").mockImplementation(async (key: string, value: unknown) => {
+      if (!thrown && key.startsWith("approval/") && (value as { sentAt?: string }).sentAt) {
+        thrown = true;
+        throw new Error("blob blip");
+      }
+      return realSet(key, value);
+    });
+    expect((await approveAndSend(draft().id, payload())).status).toBe("sent");
+    expect((await approveAndSend(draft().id, payload())).status).toBe("sent");
+    expect(mailer.send).toHaveBeenCalledTimes(1);
+  });
+});

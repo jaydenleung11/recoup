@@ -174,23 +174,27 @@ async function sendApproved(thread: InquiryThread, p: ApproveInquiryRequest): Pr
   let next: InquiryThread;
   if (mailerKind() === "gmail") {
     await store.set<Approval>(approvalKey(thread.id), { ...stored, sendingAt: now() });
+    let threadId: string;
     try {
-      const { threadId } = await getMailer().send(email);
-      await store.set<Approval>(approvalKey(thread.id), { ...stored, sentAt: now(), sentHash: stored.hash });
-      next = {
-        ...thread,
-        status: "sent",
-        gmailThreadId: threadId,
-        events: [...thread.events, event("sent", "Inquiry sent to the property manager.")],
-      };
+      ({ threadId } = await getMailer().send(email));
     } catch {
       await store.set<Approval>(approvalKey(thread.id), stored); // clear the sending marker
-      next = {
+      const failed: InquiryThread = {
         ...thread,
         status: "failed",
         events: [...thread.events, event("note", "Sending failed. Please try again later.")],
       };
+      await store.set(threadKey(thread.id), failed);
+      return failed;
     }
+    // Delivered: never take the failure branch. If the sent marker can't be written, sendingAt stays set.
+    await recordSent(thread.id, stored);
+    next = {
+      ...thread,
+      status: "sent",
+      gmailThreadId: threadId,
+      events: [...thread.events, event("sent", "Inquiry sent to the property manager.")],
+    };
   } else {
     next = {
       ...thread,
@@ -202,6 +206,19 @@ async function sendApproved(thread: InquiryThread, p: ApproveInquiryRequest): Pr
   }
   await store.set(threadKey(thread.id), next);
   return next;
+}
+
+/** Write the durable sent marker, up to 3 attempts. Throws HttpError 500 send_state_unrecorded if all fail. */
+async function recordSent(id: string, stored: Approval): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await getStore().set<Approval>(approvalKey(id), { ...stored, sentAt: now(), sentHash: stored.hash });
+      return;
+    } catch {
+      // retry
+    }
+  }
+  throw new HttpError(500, "send_state_unrecorded", "The inquiry was sent, but its status could not be saved yet");
 }
 
 /** Throws HttpError 404 inquiry_not_found, 400 invalid_transition. Appends a status_change event. */
