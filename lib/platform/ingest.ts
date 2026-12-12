@@ -22,6 +22,8 @@ export function verifyIngest(
   secret: string,
   nowSeconds: number = Math.floor(Date.now() / 1000),
 ): IngestVerdict {
+  // An empty secret would let anyone compute a valid signature: never accept.
+  if (!secret || !secret.trim()) return "invalid";
   const tsHeader = headers.get("x-recoup-timestamp");
   const sigHeader = headers.get("x-recoup-signature");
   if (!tsHeader || !sigHeader) return "missing";

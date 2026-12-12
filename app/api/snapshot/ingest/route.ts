@@ -22,7 +22,7 @@ export const POST = handle(async (req: Request) => {
   if (Buffer.byteLength(raw, "utf8") > INGEST_MAX_BYTES) return tooLarge();
 
   const secret = process.env.INGEST_SECRET;
-  if (!secret) return apiError(503, "ingest_not_configured", "Snapshot ingest is not configured");
+  if (!secret || !secret.trim()) return apiError(503, "ingest_not_configured", "Snapshot ingest is not configured");
 
   const verdict = verifyIngest(raw, req.headers, secret);
   if (verdict !== "ok") {

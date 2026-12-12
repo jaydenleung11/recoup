@@ -56,6 +56,11 @@ describe("signIngest / verifyIngest", () => {
     expect(verifyIngest(body, new Headers({ "x-recoup-signature": "v1=00" }), SECRET, NOW)).toBe("missing");
   });
 
+  it("never accepts with an empty or whitespace-only secret", () => {
+    expect(verifyIngest(body, signedHeaders(body, ""), "", NOW)).toBe("invalid");
+    expect(verifyIngest(body, signedHeaders(body, "   "), "   ", NOW)).toBe("invalid");
+  });
+
   it("enforces the timestamp window", () => {
     expect(verifyIngest(body, signedHeaders(body, SECRET, NOW - 301), SECRET, NOW)).toBe("stale");
     expect(verifyIngest(body, signedHeaders(body, SECRET, NOW + 61), SECRET, NOW)).toBe("stale");
@@ -118,6 +123,12 @@ describe("POST /api/snapshot/ingest", () => {
   it("503s when INGEST_SECRET is not configured", async () => {
     vi.stubEnv("INGEST_SECRET", "");
     const res = await read(await post(raw, signedHeaders(raw, SECRET, now())));
+    expect(res).toEqual({ status: 503, json: expect.objectContaining({ code: "ingest_not_configured" }) });
+  });
+
+  it("503s when INGEST_SECRET is whitespace-only", async () => {
+    vi.stubEnv("INGEST_SECRET", "   ");
+    const res = await read(await post(raw, signedHeaders(raw, "   ", now())));
     expect(res).toEqual({ status: 503, json: expect.objectContaining({ code: "ingest_not_configured" }) });
   });
 
