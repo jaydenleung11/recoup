@@ -1,4 +1,4 @@
-// POST /api/whop/webhook. Verified (Standard Webhooks via @whop/sdk/helpers), idempotent Whop membership events -> Entitlement.
+// POST /api/whop/webhook. Verified (Standard Webhooks via @whop/sdk/helpers), idempotent Whop membership + payment.succeeded events -> Entitlement.
 // Never logs payloads, headers or secrets. Unverified requests never touch the store.
 import { unwrapWebhook } from "@whop/sdk/helpers";
 import { z } from "zod";
@@ -20,6 +20,26 @@ const MembershipSchema = z.looseObject({
   current_period_end: z.unknown().optional(),
 });
 type Membership = z.infer<typeof MembershipSchema>;
+// Whop.Payment (node_modules/@whop/sdk/dist/cjs/api/types/Payment.d.ts): the fields we read from payment.succeeded.
+const PaymentSchema = z.looseObject({
+  id: z.string().min(1),
+  variant_id: z.string().nullish(),
+  membership_id: z.string().nullish(),
+  metadata: z.record(z.string(), z.unknown()).nullish(),
+});
+type Payment = z.infer<typeof PaymentSchema>;
+
+/**
+ * payment.succeeded grants only for our Premium plan (variant_id === WHOP_PREMIUM_PLAN_ID). The user is metadata.userId
+ * (set by our checkout); the "demo" fallback applies only when metadata has no userId. Only the demo user is accepted.
+ */
+function paymentUserFor(p: Payment): string | undefined {
+  const planId = process.env.WHOP_PREMIUM_PLAN_ID;
+  if (!planId || p.variant_id !== planId) return undefined;
+  const fromMeta = p.metadata?.userId;
+  const userId = typeof fromMeta === "string" && fromMeta.length > 0 ? fromMeta : DEMO_USER;
+  return userId === DEMO_USER ? userId : undefined;
+}
 
 /** metadata.userId if a non-empty string, else "demo" for our premium plan; only the demo user is accepted for now. */
 function userFor(m: Membership): string | undefined {
@@ -81,7 +101,23 @@ export const POST = handle(async (req: Request) => {
       await setEntitlement(userId, e);
     }
   }
-  // payment.succeeded and unknown types: acknowledged, no entitlement change.
+  if (type === "payment.succeeded") {
+    const p = PaymentSchema.safeParse((event as { data?: unknown }).data);
+    if (!p.success) throw new BadRequest("invalid_event", "Payment event is malformed");
+    const userId = paymentUserFor(p.data);
+    if (userId) {
+      const membershipId = p.data.membership_id ?? undefined;
+      const e: Entitlement = { tier: "premium", status: "active", source: "whop" };
+      if (membershipId) {
+        e.whopMembershipId = membershipId;
+        // Keep the renewal date from the membership event for the same membership.
+        const current = await getEntitlement(userId);
+        if (current.whopMembershipId === membershipId && current.renewsAt) e.renewsAt = current.renewsAt;
+      }
+      await setEntitlement(userId, e);
+    }
+  }
+  // Unknown types: acknowledged, no entitlement change.
 
   await store.set(eventKey, { type, processedAt: new Date().toISOString() });
   return ok(WebhookResponseSchema, { received: true });

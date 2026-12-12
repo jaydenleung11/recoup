@@ -26,7 +26,7 @@ UI "Upgrade" -> POST /api/billing/checkout -> Whop checkout configuration (varia
 |---|---|
 | `membership.activated`, `membership.went_valid` | premium / active / whop, with `whopMembershipId`, and `renewsAt` = `current_period_end` |
 | `membership.deactivated`, `membership.went_invalid` | free / canceled / whop |
-| `payment.succeeded` | unchanged (acknowledged) |
+| `payment.succeeded` (the brief's unlock event) | premium / active / whop, **only for the Premium plan** (`data.variant_id === WHOP_PREMIUM_PLAN_ID`), with `whopMembershipId` = `data.membership_id`, keeping `renewsAt` from the same membership. Payments for any other plan change nothing, even with metadata. |
 | anything else | ignored, 200 |
 
 **User mapping.** Checkout sends `metadata: { userId }`, and Whop copies checkout metadata onto memberships, so the webhook uses `data.metadata.userId`. If that is missing, it falls back to `"demo"` when `data.variant_id === WHOP_PREMIUM_PLAN_ID`. Membership events for other plans with no metadata are ignored. Only `"demo"` is accepted, because the app has a single demo user. A deactivation whose membership id differs from the stored `whopMembershipId` is ignored, so a late event for an older membership can't downgrade a newer active one.
@@ -51,8 +51,13 @@ The handler never logs payloads, headers or secrets. The dedupe record stores on
 | `WHOP_COMPANY_ID` | `biz_...`, sent as `account_id` when set |
 | `WHOP_PREMIUM_PLAN_ID` | `plan_...` for the $4.99/month plan |
 | `WHOP_WEBHOOK_SECRET` | `ws_...` signing secret of the sandbox webhook, passed verbatim |
+| `WHOP_ENVIRONMENT` | `sandbox` (or unset). Any other value is refused (501), so a production client is never built; sandbox and production keys look identical |
 | `WHOP_CHECKOUT_REDIRECT_URL` | Optional post-checkout redirect |
 | `PREMIUM_GATING` | `enforce` / `bypass` (requested from Terminal A for `.env.example`) |
+
+## Key check
+
+`pnpm exec tsx scripts/whop-check.ts` calls `accounts.me()` and prints only `environment=<env> account=biz_ok|NOT_biz`. It never prints the key or the account id, and exits with 1 unless the key belongs to a `biz_` account.
 
 ## Smoke
 
