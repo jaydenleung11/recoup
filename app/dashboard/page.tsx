@@ -26,7 +26,9 @@ import type { AuditResult, DashboardSummary, Finding } from "@/lib/contracts";
 import { useApi, useFixture } from "@/components/use-api";
 import { useDemo } from "@/components/app-shell";
 import { InquiryPending, mergeDemoInquiries, isActiveInquiry } from "@/components/inquiry-kit";
-import { currency, dateLabel, Evidence, Overlay } from "@/components/evidence";
+import { currency, dateLabel, Overlay } from "@/components/evidence";
+import { MotionNumber } from "@/components/motion-number";
+import { Review } from "./review";
 import "./overview.css";
 
 const icons = {
@@ -212,23 +214,29 @@ function Report({
             <p className="cluster">
               <ScanLine size={20} /> {latest ? "Potential overcharges" : "Billing difference"}
             </p>
-            <h2 className="amount">{currency(total)}</h2>
+            <h2 className="amount">
+              <MotionNumber money value={total.cents} />
+            </h2>
             <p>{all.length ? all.length + " charges flagged for review" : "No charges flagged"}</p>
             <div className="bill-details">
               <div>
                 <p>Expected</p>
-                <strong>{currency(month.expected)}</strong>
+                <strong>
+                  <MotionNumber money value={month.expected.cents} />
+                </strong>
               </div>
               <div>
                 <p>Billed</p>
-                <strong>{currency(month.actual)}</strong>
+                <strong>
+                  <MotionNumber money value={month.actual.cents} />
+                </strong>
               </div>
               <button className="btn secondary" onClick={() => setBreakdown(true)}>
                 Breakdown
               </button>
             </div>
           </div>
-          <section className="panel">
+          <section className="panel month-result" key={period}>
             <div className="page-head">
               <h2>{all.length ? "Flagged charges" : "Clean bill of health"}</h2>
               {hideCount > 0 && (
@@ -290,11 +298,10 @@ function Report({
                 <h2>Rent Score</h2>
                 <p className="muted text-sm">{dateLabel(summary.currentMonth.period)}</p>
               </div>
-              <div
-                className="score"
-                style={{ background: "conic-gradient(var(--pink) " + summary.rentScore + "%, #ffffff13 0)" }}
-              >
-                <span>{summary.rentScore}</span>
+              <div className="score" style={{ "--target": summary.rentScore + "%" } as React.CSSProperties}>
+                <span className="score-value">
+                  <MotionNumber value={summary.rentScore} />
+                </span>
               </div>
             </div>
             <p className="cluster">
@@ -338,9 +345,7 @@ function Report({
         </aside>
       </div>
       {finding && (
-        <Overlay label="Charge evidence" close={() => setFinding(undefined)}>
-          <Evidence finding={finding} dismissed={hidden.includes(finding.id)} toggle={() => toggle(finding)} />
-        </Overlay>
+        <Review items={visible} initial={finding} toggle={toggle} hidden={hidden} close={() => setFinding(undefined)} />
       )}
       {share && (
         <Overlay label="Share your audit" close={() => setShare(false)}>
@@ -373,14 +378,35 @@ function Report({
       )}
       {breakdown && (
         <Overlay label={dateLabel(period) + " breakdown"} close={() => setBreakdown(false)}>
+          <div className="compare-bills">
+            {(
+              [
+                ["Expected", month.expected],
+                ["Billed", month.actual],
+              ] as const
+            ).map(([name, value]) => (
+              <div key={name}>
+                <p>
+                  {name}
+                  <b>
+                    <MotionNumber money value={value.cents} />
+                  </b>
+                </p>
+                <div>
+                  <i
+                    style={{ width: (value.cents / Math.max(month.expected.cents, month.actual.cents, 1)) * 100 + "%" }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
           {(
             [
               ["Base rent", month.rent],
               ["Recurring fees", month.fees],
               ["Expected utilities", month.utilities],
               ["Credits", month.concessions],
-              ["Expected charges", month.expected],
-              ["Billed", month.actual],
+
               ["Difference", month.discrepancy],
             ] as const
           ).map(([name, value]) => (

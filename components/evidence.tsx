@@ -15,7 +15,17 @@ export const dateLabel = (str: string, short = false) =>
     timeZone: "UTC",
   });
 
-export function Overlay({ children, close, label }: { children: ReactNode; close: () => void; label: string }) {
+export function Overlay({
+  children,
+  close,
+  label,
+  onNavigate,
+}: {
+  onNavigate?: (delta: number) => void;
+  children: ReactNode;
+  close: () => void;
+  label: string;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const box = dialog.current!;
@@ -27,6 +37,13 @@ export function Overlay({ children, close, label }: { children: ReactNode; close
       ref={dialog}
       aria-label={label}
       onCancel={close}
+      onKeyDown={(e) => {
+        if (!onNavigate || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          onNavigate(e.key === "ArrowRight" ? 1 : -1);
+        }
+      }}
       onClick={(e) => {
         if (e.target === dialog.current) close();
       }}

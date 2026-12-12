@@ -1,5 +1,6 @@
 "use client";
 
+import { Counteroffer } from "./counteroffer";
 import { useState } from "react";
 import Link from "next/link";
 import { useApi } from "@/components/use-api";
@@ -21,6 +22,7 @@ function Renewal() {
   if (renewal.status !== "ok") return <ReportStatus error={renewal.status === "error" ? renewal.error : undefined} />;
   const { currentMonthlyTotal, proposedMonthlyTotal, annualImpact, rows, changedClauses } = renewal.data;
   if (!rows.length) return <div className="panel">No renewal terms to compare.</div>;
+  const base = rows.find((row) => row.term.trim().toLowerCase() === "base rent");
   const shown = rows.filter((row) => !changes || row.delta.cents !== 0);
   const summary = [
     "Lease renewal comparison",
@@ -55,6 +57,7 @@ function Renewal() {
           </Link>
         </div>
       </div>
+      {base && base.proposed.cents > 0 && <Counteroffer key={base.proposed.cents} report={renewal.data} base={base} />}
       <div className="panel stack">
         <div className="cluster justify-between">
           <h2>Monthly charges</h2>

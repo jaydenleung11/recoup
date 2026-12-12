@@ -23,6 +23,8 @@ import {
 import audit from "@/fixtures/demo.audit.json";
 import clean from "@/fixtures/clean.audit.json";
 import { formatMoney } from "@/lib/api";
+import { AuditTour, AuditPoints } from "@/components/demo-tour";
+import { MotionNumber } from "@/components/motion-number";
 import "./compute.css";
 
 const demo = "/dashboard?fixture=issues";
@@ -63,7 +65,7 @@ const questions = [
 ];
 const money = (amount: { cents: number; currency: string }) =>
   formatMoney({ cents: amount.cents, currency: "USD" }).replace(/\.00$/, "");
-function Bloom() {
+function Bloom({ open }: { open: (i: number) => void }) {
   const art = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
   return (
@@ -74,6 +76,8 @@ function Bloom() {
       onPointerMove={(event) => {
         if (paused || event.pointerType !== "mouse") return;
         const rect = event.currentTarget.getBoundingClientRect();
+        art.current?.style.setProperty("--glow-x", event.clientX - rect.x + "px");
+        art.current?.style.setProperty("--glow-y", event.clientY - rect.y + "px");
         art.current?.style.setProperty("--wind", ((event.clientX - rect.x) / rect.width - 0.5) * 65 + "px");
       }}
     >
@@ -90,6 +94,7 @@ function Bloom() {
           />
         ))}
       </div>
+      <AuditPoints open={open} />
       <button
         className="motion-control"
         onClick={() => setPaused(!paused)}
@@ -134,7 +139,7 @@ function Sample() {
           </div>
           <div className="potential">
             <span>Flagged for review</span>
-            {money(report.totalPotential)}
+            <MotionNumber value={report.totalPotential.cents} money />
           </div>
           <Link className="btn" href={isClean ? "/dashboard?fixture=clean" : demo}>
             <FileCheck2 size={18} />
@@ -181,6 +186,7 @@ function Sample() {
   );
 }
 export default function Home() {
+  const [tour, setTour] = useState<number>();
   const [menu, setMenu] = useState(false);
   return (
     <div className="recoup-home">
@@ -222,10 +228,10 @@ export default function Home() {
               property manager.
             </p>
             <div className="cluster">
-              <Link className="btn" href={demo}>
+              <button className="btn" onClick={() => setTour(-1)}>
                 <ScanLine size={20} />
                 Run demo audit
-              </Link>
+              </button>
               <Link className="btn secondary" href="/connect">
                 <Landmark size={18} />
                 Connect Bilt
@@ -236,7 +242,7 @@ export default function Home() {
               Read-only access. You decide what gets sent.
             </div>
           </div>
-          <Bloom />
+          <Bloom open={setTour} />
         </section>
       </div>
       <section className="section" id="how">
@@ -278,9 +284,15 @@ export default function Home() {
                 {i === 1 && " / month"}
               </p>
               <p>{body}</p>
-              <Link href={url} className={i === 1 ? "btn" : "btn secondary"}>
-                {label}
-              </Link>
+              {i === 1 ? (
+                <Link href={url} className="btn">
+                  {label}
+                </Link>
+              ) : (
+                <button className="btn secondary" onClick={() => setTour(-1)}>
+                  {label}
+                </button>
+              )}
             </div>
           ))}
         </div>
@@ -299,6 +311,7 @@ export default function Home() {
           ))}
         </div>
       </section>
+      {tour !== undefined && <AuditTour initial={tour} close={() => setTour(undefined)} />}
       <footer>
         <Brand />
         <Link href="/connect" className="cluster">

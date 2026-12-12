@@ -109,7 +109,7 @@
   height: 84px;
   border-radius: 50%;
 }
-.score span {
+.score-value {
   background: var(--surface);
   display: grid;
   place-items: center;
@@ -127,25 +127,6 @@
 }
 .key:last-child {
   background: var(--pink);
-}
-.audit-dialog {
-  background: var(--surface);
-  color: white;
-  border: 1px solid #463943;
-  border-radius: 24px;
-  width: min(92vw, 680px);
-  max-height: 90svh;
-  margin: auto;
-}
-.audit-dialog > .stack {
-  padding: clamp(18px, 3vw, 36px);
-}
-.audit-dialog::backdrop {
-  background: #030203bb;
-  backdrop-filter: blur(7px);
-}
-body:has(dialog[open]) {
-  overflow: hidden;
 }
 @media (max-width: 900px) {
   .overview-grid {
@@ -181,5 +162,163 @@ body:has(dialog[open]) {
   }
   .overview .page-head {
     gap: 20px;
+  }
+}
+@property --score-progress {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+.score {
+  --score-progress: var(--target);
+  background: conic-gradient(var(--pink) var(--score-progress), #ffffff13 0);
+}
+@keyframes score-fill {
+  from {
+    --score-progress: 0%;
+  }
+  to {
+    --score-progress: var(--target);
+  }
+}
+.review-nav,
+.review-nav div,
+.compare-bills p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.review-nav {
+  font-size: 0.88rem;
+  color: var(--muted);
+  padding-block: 8px;
+  border-block: 1px solid var(--line);
+}
+.review-nav div {
+  flex: 1;
+  gap: 4px;
+}
+.review-nav button {
+  display: grid;
+  align-items: center;
+  min-height: 40px;
+}
+.review-nav div button {
+  flex: 1;
+}
+.review-nav div button:before {
+  content: "";
+  height: 4px;
+  border-radius: 8px;
+  background: #ffffff22;
+  transition:
+    background 0.3s,
+    scale 0.3s;
+}
+.review-nav div button:hover:before {
+  background: #ffffff70;
+}
+.review-nav div button[aria-current="true"]:before {
+  background: var(--pink);
+  scale: 1 1.35;
+}
+.review-frame {
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+.compare-bills {
+  display: grid;
+  gap: 15px;
+}
+.compare-bills p {
+  justify-content: space-between;
+  margin-bottom: 7px;
+  color: var(--muted);
+}
+.compare-bills b {
+  font-size: 1.22rem;
+  font-weight: 520;
+  color: white;
+}
+.compare-bills > div > div {
+  background: #ffffff10;
+  border-radius: 10px;
+}
+.compare-bills i {
+  display: block;
+  height: 10px;
+  background: #948390;
+  border-radius: 10px;
+  transform-origin: left;
+}
+.compare-bills > div:last-child i {
+  background: var(--pink);
+  animation-delay: 0.09s;
+}
+.finding-row .finding-icon,
+.finding-row > svg {
+  transition:
+    background 0.24s,
+    translate 0.24s;
+}
+.finding-row:hover .finding-icon {
+  background: #ffc0d020;
+}
+.finding-row:hover > svg {
+  translate: 3px;
+}
+@keyframes review-in {
+  from {
+    opacity: 0;
+    translate: var(--from) 0;
+  }
+}
+@keyframes bar-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .compare-bills i {
+    animation: bar-in 0.6s cubic-bezier(0.18, 0.79, 0.28, 1) backwards;
+  }
+  .score {
+    animation: score-fill 0.9s cubic-bezier(0.18, 0.79, 0.28, 1) backwards;
+  }
+  .month-result,
+  .month-result > .cluster,
+  .finding-row {
+    animation: lift-in 0.35s ease-out backwards;
+  }
+  .month-result > :nth-child(4) {
+    animation-delay: 0.045s;
+  }
+  .month-result > :nth-child(5) {
+    animation-delay: 0.09s;
+  }
+  .month-result > :nth-child(6) {
+    animation-delay: 0.135s;
+  }
+  .month-result > :nth-child(7) {
+    animation-delay: 0.18s;
+  }
+  .month-result > :nth-child(8) {
+    animation-delay: 0.225s;
+  }
+  .review-frame [data-direction="1"] {
+    --from: 45px;
+    animation: review-in 0.28s ease-out;
+  }
+  .review-frame [data-direction="-1"] {
+    --from: -45px;
+    animation: review-in 0.28s ease-out;
+  }
+}
+@media (max-width: 390px) {
+  .review-nav {
+    gap: 7px;
+  }
+  .review-nav .chip {
+    padding-inline: 8px;
   }
 }

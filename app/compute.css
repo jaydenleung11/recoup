@@ -583,3 +583,418 @@ footer a:hover {
     mask-image: linear-gradient(90deg, transparent, #0001 22%, black 46%);
   }
 }
+
+/* The star locations follow the tree canopy and reveal the sample statement. */
+.bloom::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+  background: radial-gradient(circle 160px at var(--glow-x, 60%) var(--glow-y, 45%), #ffc0d035, transparent);
+  mix-blend-mode: screen;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bloom:hover:not([data-paused="true"])::after {
+    opacity: 1;
+  }
+}
+.tree-point,
+.explore-tree {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+}
+.tree-point {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.tree-star {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #fff4f6;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #3e1227a8;
+  border: 1px solid #ffdae6bb;
+  box-shadow:
+    0 0 18px #ff7da885,
+    inset 0 0 8px #ffd2de4d;
+  transition:
+    scale 0.3s,
+    color 0.3s,
+    background 0.3s;
+}
+.tree-star svg {
+  width: 17px;
+  transition: rotate 0.5s;
+}
+.tree-star:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid #ffd8e7;
+  animation: beacon 3.4s ease-out infinite;
+}
+.tree-point:nth-child(2n) .tree-star:after {
+  animation-delay: -1.2s;
+}
+.tree-point:nth-child(3n) .tree-star:after {
+  animation-delay: -2.3s;
+}
+@keyframes beacon {
+  0% {
+    scale: 1;
+    opacity: 0.95;
+  }
+  65%,
+  100% {
+    scale: 1.95;
+    opacity: 0;
+  }
+}
+.tree-tip,
+.explore-tree {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  background: #180b10b8;
+  border: 1px solid #ffdae64d;
+  color: #fff5fa;
+  backdrop-filter: blur(16px);
+  border-radius: 99px;
+  font-size: 0.91rem;
+  box-shadow: 0 4px 30px #12040744;
+}
+.tree-tip {
+  position: absolute;
+  padding: 9px 15px;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 5px;
+  transition:
+    opacity 0.2s,
+    translate 0.25s;
+}
+.tree-tip b {
+  font-weight: 550;
+  color: var(--pink);
+}
+.tree-point[data-side="left"] .tree-tip {
+  right: 100%;
+}
+.tree-point[data-side="right"] .tree-tip {
+  left: 100%;
+}
+.tree-point[data-active="true"] {
+  z-index: 2;
+}
+.tree-point[data-active="true"] .tree-star {
+  scale: 1.15;
+  background: #ffd6e1;
+  color: #60122b;
+}
+.tree-point[data-active="true"] svg {
+  rotate: 90deg;
+}
+.tree-point[data-active="true"] .tree-tip {
+  opacity: 1;
+  translate: 0;
+}
+.explore-tree {
+  left: 63%;
+  top: 79%;
+  min-height: 43px;
+  padding: 10px 17px;
+  transition:
+    background 0.25s,
+    border-color 0.25s;
+}
+.explore-tree svg {
+  color: var(--pink);
+}
+.explore-tree:hover {
+  background: #4a2b39ce;
+  border-color: #ffdee8a0;
+}
+.bloom[data-paused="true"] .tree-star:after {
+  animation-play-state: paused;
+}
+@media (max-width: 1100px) and (min-width: 731px) {
+  .tree-point:first-child {
+    margin-left: 5%;
+  }
+  .tree-tip {
+    font-size: 0.81rem;
+    padding: 7px 10px;
+  }
+  .tree-point[data-side="left"] .tree-tip {
+    bottom: 100%;
+    right: auto;
+  }
+  .tree-point[data-side="right"] .tree-tip {
+    bottom: 100%;
+    left: 20%;
+  }
+}
+@media (max-width: 730px) {
+  .tree-point:first-child {
+    margin-left: -8%;
+  }
+  .tree-tip {
+    display: none;
+  }
+  .explore-tree {
+    left: 53%;
+    font-size: 0.83rem;
+    padding: 9px 14px;
+  }
+}
+.tour {
+  display: grid;
+  gap: 20px;
+}
+.tour-intro,
+.tour-math p,
+.tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.tour-intro h2 {
+  font-size: clamp(2.45rem, 5vw, 3.7rem);
+  letter-spacing: -0.06em;
+  line-height: 1.06;
+  font-weight: 480;
+}
+.tour-math p {
+  font-size: 0.96rem;
+  color: var(--muted);
+}
+.tour-math b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.scan-track {
+  height: 4px;
+  background: #ffffff0f;
+  border-radius: 20px;
+}
+.scan-track div {
+  height: 100%;
+  background: var(--pink);
+  box-shadow: 0 0 13px #ff99ba66;
+  border-radius: 20px;
+  transition: width 0.32s cubic-bezier(0.2, 0.7, 0.4, 1);
+}
+.tour-body {
+  display: grid;
+  grid-template-columns: 1fr 1.18fr;
+  gap: 18px;
+}
+.tour-list {
+  display: grid;
+  gap: 4px;
+}
+.tour-list button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 0.93rem;
+  color: var(--muted);
+  border: 1px solid transparent;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+.tour-list button:is(:hover, [data-active="true"]) {
+  background: #ffffff0a;
+}
+.tour-list button[data-done="true"] {
+  color: var(--ink);
+}
+.tour-list button[aria-pressed="true"] {
+  background: #ffc0d00e;
+  border-color: #ffc0d060;
+}
+.tour-list button[data-done="true"] svg,
+.tour-list strong {
+  color: var(--pink);
+}
+.tour-list strong {
+  font-weight: 500;
+  margin-left: auto;
+}
+.tour-list button[data-done="true"]:nth-child(5) :is(svg, strong) {
+  color: #99dcb8;
+}
+.tour-note {
+  padding: 20px;
+  background: radial-gradient(ellipse at 100% 0, #42202d, transparent 90%), #1d1519;
+  border-radius: 17px;
+  border: 1px solid #ffffff13;
+  display: flex;
+  align-items: center;
+}
+.tour-note h3 {
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  font-weight: 510;
+  font-size: 1.28rem;
+  margin-bottom: 12px;
+}
+.tour-note p:not(.eyebrow) {
+  color: #d2c9ce;
+  font-size: 0.94rem;
+}
+.tour-note a {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 14px;
+  color: var(--pink);
+  font-size: 0.94rem;
+}
+.tour-note a:hover {
+  text-decoration: underline;
+}
+.mini-receipt {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  width: 58px;
+  padding: 12px 9px;
+  border: 1px solid #ffceda77;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  background: #ffd8e80a;
+}
+.mini-receipt i {
+  height: 2px;
+  background: #ffcada66;
+}
+.mini-receipt i:last-child {
+  width: 56%;
+}
+.mini-receipt[data-done="false"]:after {
+  position: absolute;
+  content: "";
+  width: 124%;
+  left: -12%;
+  height: 2px;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow:
+    0 0 9px var(--pink),
+    0 0 19px #fb96b4;
+  animation: readBill 1s ease-in-out infinite alternate;
+}
+@keyframes readBill {
+  from {
+    top: 5%;
+  }
+  to {
+    top: 95%;
+  }
+}
+@media (max-width: 600px) {
+  .tour {
+    gap: 14px;
+  }
+  .tour .eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+  }
+  .tour-body {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .tour-list {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .tour-list button {
+    display: grid;
+    text-align: left;
+    gap: 0;
+    padding: 7px 9px;
+    font-size: 0.84rem;
+    border-color: #ffffff15;
+  }
+  .tour-list svg,
+  .mini-receipt {
+    display: none;
+  }
+  .tour-list strong {
+    margin-left: 0;
+  }
+  .tour-note {
+    padding: 16px;
+    min-height: 160px;
+  }
+  .tour-intro {
+    gap: 8px;
+  }
+  .tour-math p {
+    font-size: 0.8rem;
+    gap: 6px;
+  }
+  .tour-actions {
+    gap: 8px;
+  }
+  .tour-actions .btn {
+    padding: 9px 13px;
+    font-size: 0.86rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .homebar,
+  .hero-copy > *,
+  .tree-point,
+  .explore-tree,
+  .tour-fade,
+  #sample .lines,
+  .lines details[open] > :not(summary) {
+    animation: lift-in 0.59s cubic-bezier(0.18, 0.75, 0.24, 1) backwards;
+  }
+  .hero-copy h1 {
+    animation-delay: 0.07s;
+  }
+  .hero-copy > p {
+    animation-delay: 0.15s;
+  }
+  .hero-copy > .cluster {
+    animation-delay: 0.21s;
+  }
+  .hero-copy > .trust {
+    animation-delay: 0.26s;
+  }
+  .explore-tree {
+    animation-delay: 0.45s;
+  }
+  .tour-fade,
+  .lines details[open] > :not(summary) {
+    animation-duration: 0.32s;
+  }
+  @supports (animation-timeline: view()) {
+    .recoup-home .section > h2,
+    .pricegrid > .panel,
+    .howgrid > div,
+    .statement {
+      animation: lift-in both linear;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}

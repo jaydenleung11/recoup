@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { QuickSwitch } from "./quick-switch";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import {
@@ -78,6 +79,7 @@ export function AppShell({ children, demo }: { children: ReactNode; demo: boolea
                 DEMO DATA
               </Link>
             )}
+            <QuickSwitch key={path + q} pages={nav} onOpen={() => setOpen(false)} />
           </div>
         </header>
         <main key={path + q} className="workpage">
