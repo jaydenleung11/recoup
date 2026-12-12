@@ -223,7 +223,7 @@ function Petals({ scene, paused }: { scene: number; paused: boolean }) {
   return <canvas className="petal-field" ref={canvas} aria-hidden="true" />;
 }
 
-export function Canopy({ open, playChallenge }: { open: (i: number) => void; playChallenge: () => void }) {
+export function Canopy({ open }: { open: (i: number) => void }) {
   const [scene, setScene] = useScene();
   const [paused, setPaused] = useState(false);
   const [sound, setSound] = useState(false);
@@ -278,7 +278,7 @@ export function Canopy({ open, playChallenge }: { open: (i: number) => void; pla
       >
         <div className="canopy-art" aria-hidden="true" />
         <Petals scene={scene} paused={paused} />
-        <AuditPoints open={open} playChallenge={playChallenge} chime={note} />
+        <AuditPoints open={open} chime={note} />
       </div>
       <div className="scene-dock" role="group" aria-label="Tree effects">
         {scenes.map(({ name, icon: Icon, color }, i) => (

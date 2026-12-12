@@ -20,7 +20,6 @@ import clean from "@/fixtures/clean.audit.json";
 import { formatMoney } from "@/lib/api";
 import { ScrollRibbon } from "@/components/scroll-ribbon";
 import { Canopy } from "@/components/canopy";
-import { BillChallenge } from "@/components/bill-challenge";
 import { AuditTour } from "@/components/demo-tour";
 import { MotionNumber } from "@/components/motion-number";
 import "./compute.css";
@@ -133,7 +132,6 @@ function Sample() {
   );
 }
 export default function Home() {
-  const [challenge, setChallenge] = useState(false);
   const [tour, setTour] = useState<number>();
   const [menu, setMenu] = useState(false);
   return (
@@ -190,11 +188,7 @@ export default function Home() {
               Read-only access. You decide what gets sent.
             </div>
           </div>
-          <Canopy open={setTour} playChallenge={() => setChallenge(true)} />
-          <a className="scroll-invite" href="#how">
-            <span aria-hidden="true" />
-            Scroll to explore
-          </a>
+          <Canopy open={setTour} />
         </section>
       </div>
       <ScrollRibbon />
@@ -262,7 +256,6 @@ export default function Home() {
         </div>
       </section>
       {tour !== undefined && <AuditTour initial={tour} close={() => setTour(undefined)} />}
-      {challenge && <BillChallenge close={() => setChallenge(false)} />}
       <footer>
         <a className="closing-mark" href="#top" aria-label="Recoup home">
           <BrandMark />

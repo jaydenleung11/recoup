@@ -19,6 +19,7 @@ async function paint(canvas: HTMLCanvasElement, style: Style, { headline, label,
   const tree = new Image();
   if (style === "Bloom") tree.src = "/recoup-bloom.webp";
   await Promise.allSettled([
+    document.fonts.load("450 40px Newsreader"),
     document.fonts.load("500 40px Manrope"),
     document.fonts.load("600 30px Manrope"),
     ...(style === "Bloom" ? [tree.decode()] : []),
@@ -77,13 +78,15 @@ async function paint(canvas: HTMLCanvasElement, style: Style, { headline, label,
   );
   c.restore();
   const text = (value: string, size: number, top: number, width: number, color: string = ink, caps = false) => {
-    c.font = (caps ? "600 " : "500 ") + size + "px Manrope, sans-serif";
-    c.letterSpacing = (caps ? 2 : -size * 0.04) + "px";
+    const amount = value.startsWith("$");
+    const font = caps || amount ? "Manrope, sans-serif" : "Newsreader, Georgia, serif";
+    c.font = (caps ? "600 " : amount ? "500 " : "450 ") + size + "px " + font;
+    c.letterSpacing = (caps ? 2 : -size * (amount ? 0.04 : 0.022)) + "px";
     c.fillStyle = color;
     c.fillText(value, 72, top, width);
   };
   c.translate(65, 0);
-  text("Recoup", 48, 102, 300);
+  text("Recoup", 52, 101, 300);
   c.translate(-65, 0);
   text(label.toUpperCase(), 31, 224, 610, accent, true);
   const [first, second] =

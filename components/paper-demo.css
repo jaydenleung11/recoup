@@ -106,7 +106,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 540 1.12rem/1.2 var(--font-sans);
+  font: 525 1.12rem/1.2 var(--font-serif);
   border-bottom: 1px dashed #27212244;
   padding-bottom: 17px;
   margin-bottom: 15px;

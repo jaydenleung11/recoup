@@ -37,10 +37,10 @@
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
-  font-size: 0.95rem;
-  color: #dedade;
-  font-weight: 460;
-  letter-spacing: -0.015em;
+  font-size: 1.1rem;
+  color: #e0dcde;
+  font-weight: 420;
+  letter-spacing: -0.006em;
 }
 .homebar a:not(.btn):hover,
 footer a:hover {
@@ -87,31 +87,33 @@ footer a:hover {
   background: var(--pink);
 }
 .hero-copy h1 {
-  font-weight: 410;
-  font-size: clamp(4.1rem, 6vw, 7rem);
-  line-height: 1.095;
-  letter-spacing: -0.053em;
-  word-spacing: 0.046em;
+  font-weight: 390;
+  font-size: clamp(4.35rem, 7.2vw, 8.1rem);
+  line-height: 1.025;
+  letter-spacing: -0.038em;
+  word-spacing: 0.025em;
   margin-left: -0.045em;
 }
 .recoup-home em {
   color: var(--pink);
-  font-style: normal;
-  font-weight: 305;
-  letter-spacing: -0.048em;
+  font-style: italic;
+  font-weight: 375;
+  letter-spacing: -0.035em;
+  padding-inline: 0.07em;
+  margin-inline-start: -0.07em;
 }
 .hero-copy em {
   display: inline-block;
-  margin-top: 0.015em;
+  margin-top: 0.005em;
 }
 .hero-copy > p {
-  font-size: clamp(1.08rem, 1.32vw, 1.32rem);
-  font-weight: 390;
-  letter-spacing: -0.006em;
-  line-height: 1.6;
+  font-size: clamp(1.18rem, 1.54vw, 1.52rem);
+  font-weight: 400;
+  letter-spacing: -0.002em;
+  line-height: 1.48;
   max-width: min(37vw, 26em);
   color: #c6c1c4;
-  margin: 28px 0 34px;
+  margin: 22px 0 32px;
   text-wrap: pretty;
 }
 .hero-copy .btn {
@@ -156,9 +158,9 @@ footer a:hover {
 }
 .recoup-home .section h2 {
   font-size: clamp(2.35rem, 4.35vw, 5rem);
-  line-height: 1.14;
-  letter-spacing: -0.05em;
-  font-weight: 405;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  font-weight: 410;
 }
 .recoup-home .section h3 {
   font-size: clamp(1.35rem, 1.8vw, 2rem);
@@ -180,7 +182,7 @@ footer a:hover {
 .pricegrid p {
   color: var(--muted);
   line-height: 1.65;
-  font-size: 1.05rem;
+  font-size: 1.12rem;
 }
 #sample {
   background: linear-gradient(120deg, #1d1016, #0b080a 60%);
@@ -215,6 +217,8 @@ footer a:hover {
   font-size: 1.15rem;
 }
 .statement > div:not(.cluster) {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   display: flex;
   justify-content: space-between;
   margin-top: 14px;
@@ -226,6 +230,10 @@ footer a:hover {
   padding-bottom: 24px;
   margin-bottom: 24px;
   font-weight: 540;
+}
+.statement > div:not(.cluster) > span:first-child {
+  font-family: var(--font-serif);
+  letter-spacing: normal;
 }
 .statement span {
   color: var(--muted);
@@ -252,8 +260,8 @@ footer a:hover {
   display: flex;
   align-items: center;
   gap: 16px;
-  font-size: 1.15rem;
-  letter-spacing: -0.02em;
+  font-size: 1.24rem;
+  letter-spacing: -0.012em;
 }
 .lines summary::-webkit-details-marker {
   display: none;
@@ -263,6 +271,7 @@ footer a:hover {
 }
 .lines summary strong {
   font-weight: 480;
+  font-size: 0.91em;
   color: var(--pink);
 }
 .lines summary svg {
@@ -322,7 +331,7 @@ footer a:hover {
   align-items: center;
   justify-content: center;
   gap: 0.105em;
-  font-size: min(20.7vw, 345px);
+  font-size: min(21.3vw, 354px);
   line-height: 1.18;
   font-weight: 360;
   isolation: isolate;
@@ -331,7 +340,7 @@ footer a:hover {
 .closing-mark > svg {
   height: 0.83em;
   width: 0.83em;
-  margin-top: 0.035em;
+  margin-top: -0.19em;
   flex: none;
   overflow: visible;
 }
@@ -341,12 +350,14 @@ footer a:hover {
 }
 .closing-mark span span {
   display: block;
+  padding-inline: 0.045em;
+  margin-inline: -0.045em;
   background: linear-gradient(157deg, var(--ink) 25%, color-mix(in srgb, var(--pink) 63%, white) 82%, var(--pink));
   background-clip: text;
   color: transparent;
 }
 .closing-mark span span + span {
-  margin-inline-start: -0.058em;
+  margin-inline-start: -0.083em;
 }
 .closing-mark:before {
   content: "";
@@ -383,7 +394,7 @@ footer a:hover {
 }
 @media (max-width: 1100px) {
   .hero-copy h1 {
-    font-size: 6.64vw;
+    font-size: 7.65vw;
   }
   .hero-copy > p {
     max-width: 42vw;
@@ -429,7 +440,7 @@ footer a:hover {
     min-height: 650px;
   }
   .hero-copy h1 {
-    font-size: 7.14vw;
+    font-size: 8.15vw;
   }
   .hero-copy > p {
     max-width: 47vw;
@@ -457,20 +468,20 @@ footer a:hover {
   .hero {
     display: block;
     min-height: 0;
-    padding: 50px var(--gutter) 0;
+    padding: 32px var(--gutter) 0;
   }
   .hero-copy h1 {
-    font-size: 12.15vw;
-    line-height: 1.09;
+    font-size: 13.95vw;
+    line-height: 1.035;
   }
   .kicker {
     font-size: 0.72rem;
     margin-bottom: 23px;
   }
   .hero-copy > p {
-    font-size: 1.04rem;
+    font-size: 1.17rem;
     max-width: 26em;
-    margin: 20px 0 25px;
+    margin: 14px 0 24px;
   }
   .hero-copy .cluster {
     gap: 10px;
@@ -576,13 +587,10 @@ footer a:hover {
     opacity: 1;
   }
 }
-.tree-point,
-.explore-tree {
+.tree-point {
   position: absolute;
   transform: translate(-50%, -50%);
   z-index: 1;
-}
-.tree-point {
   width: 44px;
   height: 44px;
   display: grid;
@@ -636,8 +644,7 @@ footer a:hover {
     opacity: 0;
   }
 }
-.tree-tip,
-.explore-tree {
+.tree-tip {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -649,8 +656,6 @@ footer a:hover {
   border-radius: 99px;
   font-size: 0.91rem;
   box-shadow: 0 4px 30px #12040744;
-}
-.tree-tip {
   position: absolute;
   padding: 9px 15px;
   pointer-events: none;
@@ -685,22 +690,6 @@ footer a:hover {
   opacity: 1;
   translate: 0;
 }
-.explore-tree {
-  left: 63%;
-  top: 79%;
-  min-height: 43px;
-  padding: 10px 17px;
-  transition:
-    background 0.25s,
-    border-color 0.25s;
-}
-.explore-tree svg {
-  color: var(--pink);
-}
-.explore-tree:hover {
-  background: #4a2b39ce;
-  border-color: #ffdee8a0;
-}
 .bloom[data-paused="true"] .tree-star:after {
   animation-play-state: paused;
 }
@@ -727,11 +716,6 @@ footer a:hover {
   }
   .tree-tip {
     display: none;
-  }
-  .explore-tree {
-    left: 53%;
-    font-size: 0.83rem;
-    padding: 9px 14px;
   }
 }
 .tour {
@@ -938,7 +922,6 @@ footer a:hover {
   .homebar,
   .hero-copy > *,
   .tree-point,
-  .explore-tree,
   .tour-fade,
   #sample .lines,
   .lines details[open] > :not(summary) {
@@ -955,9 +938,6 @@ footer a:hover {
   }
   .hero-copy > .trust {
     animation-delay: 0.26s;
-  }
-  .explore-tree {
-    animation-delay: 0.45s;
   }
   .tour-fade,
   .lines details[open] > :not(summary) {

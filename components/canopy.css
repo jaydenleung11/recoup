@@ -34,7 +34,7 @@
 .recoup-home .btn:not(.secondary):hover {
   background: color-mix(in srgb, var(--pink) 74%, white);
 }
-.bloom[data-scene]:not([data-scene="0"]) :is(.tree-star, .explore-tree, .tree-tip) {
+.bloom[data-scene]:not([data-scene="0"]) :is(.tree-star, .tree-tip) {
   background: #06090fb8;
   border-color: color-mix(in srgb, var(--pink) 64%, transparent);
   box-shadow: 0 0 18px color-mix(in srgb, var(--pink) 40%, transparent);

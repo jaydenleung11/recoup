@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Gamepad2, Check, RotateCcw, ScanLine, StepForward, BookOpen, ReceiptText } from "lucide-react";
+import { Check, RotateCcw, ScanLine, StepForward, BookOpen, ReceiptText } from "lucide-react";
 import audit from "@/fixtures/demo.audit.json";
 import { Overlay } from "@/components/evidence";
 import { formatMoney } from "@/lib/api";
@@ -149,15 +149,7 @@ const points = [
   [52, 58, 3],
   [70, 66, 5],
 ];
-export function AuditPoints({
-  open,
-  playChallenge,
-  chime,
-}: {
-  open: (i: number) => void;
-  playChallenge: () => void;
-  chime: (index: number) => void;
-}) {
+export function AuditPoints({ open, chime }: { open: (i: number) => void; chime: (index: number) => void }) {
   const [focus, setFocus] = useState(-1);
   return (
     <div className="tree-points" role="group" aria-label="Explore five sample charges">
@@ -194,10 +186,6 @@ export function AuditPoints({
           </button>
         );
       })}
-      <button className="explore-tree" onClick={playChallenge}>
-        <Gamepad2 size={18} />
-        Play · Find the $425
-      </button>
     </div>
   );
 }
