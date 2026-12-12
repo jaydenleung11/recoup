@@ -119,7 +119,7 @@ describe("approveAndSend", () => {
   });
 
   it("gmail: sends exactly the approved email once; repeat approve is idempotent", async () => {
-    await saveDraft(draft());
+    await saveDraft(draft(), "issues");
     const p = payload();
     const res = await approvePOST(json(`http://test/api/inquiries/${draft().id}/approve`, "POST", p), ctx(draft().id));
     expect(res.status).toBe(200);
@@ -132,7 +132,7 @@ describe("approveAndSend", () => {
     expect(mailer.send).toHaveBeenCalledTimes(1);
     expect(mailer.send).toHaveBeenCalledWith({ to: p.to, subject: p.subject, body: p.body });
 
-    const again = await approveAndSend(draft().id, p);
+    const again = await approveAndSend(draft().id, p, "issues");
     expect(again).toEqual(thread);
     expect(mailer.send).toHaveBeenCalledTimes(1);
   });
@@ -187,7 +187,7 @@ describe("listThreads / GET routes", () => {
   it("issues mode includes fixture threads; a stored thread overrides a fixture with the same id", async () => {
     const fixtures = loadFixture("demo.inquiries");
     const override: InquiryThread = { ...fixtures[0], status: "closed" };
-    await getStore().set(`thread/${override.id}`, override);
+    await getStore().set(`thread/issues/${override.id}`, override);
     const list = await listThreads("issues");
     expect(list).toHaveLength(fixtures.length);
     expect(list.find((t) => t.id === override.id)?.status).toBe("closed");
@@ -198,8 +198,8 @@ describe("listThreads / GET routes", () => {
 
   it("clean mode returns only stored threads", async () => {
     expect(await listThreads("clean")).toEqual([]);
-    await saveDraft(draft());
-    await approveAndSend(draft().id, payload());
+    await saveDraft(draft(), "clean");
+    await approveAndSend(draft().id, payload(), "clean");
     const list = await listThreads("clean");
     expect(list.map((t) => t.id)).toEqual([draft().id]);
   });
@@ -216,8 +216,8 @@ describe("listThreads / GET routes", () => {
 
 describe("status PATCH", () => {
   it("persists the status, appends an event, and stores recovered only when given", async () => {
-    await saveDraft(draft());
-    await approveAndSend(draft().id, payload());
+    await saveDraft(draft(), "issues");
+    await approveAndSend(draft().id, payload(), "issues");
     const res = await statusPATCH(
       json(`http://test/api/inquiries/${draft().id}/status`, "PATCH", { status: "awaiting_response" }),
       ctx(draft().id),
@@ -232,9 +232,9 @@ describe("status PATCH", () => {
       status: "resolved",
       note: "Credit issued.",
       recovered: { cents: 10000, currency: "USD" },
-    });
+    }, "issues");
     expect(resolved.recovered).toEqual({ cents: 10000, currency: "USD" });
-    expect(await getThread(draft().id)).toEqual(resolved);
+    expect(await getThread(draft().id, "issues")).toEqual(resolved);
     expect(resolved.events.at(-1)?.summary).toBe("Credit issued.");
   });
 
@@ -272,27 +272,27 @@ describe("durable sent marker (status edits cannot unlock a resend)", () => {
   }
 
   it("PATCH back to drafted/approved/failed after a send is 400 invalid_transition", async () => {
-    await saveDraft(draft());
-    await approveAndSend(draft().id, payload());
+    await saveDraft(draft(), "issues");
+    await approveAndSend(draft().id, payload(), "issues");
     for (const status of ["drafted", "approved", "failed"]) {
       const res = await statusPATCH(json("http://test/x", "PATCH", { status }), ctx(draft().id));
       expect(res.status).toBe(400);
       expect((await res.json()).code).toBe("invalid_transition");
     }
-    expect((await getThread(draft().id))?.status).toBe("sent");
-    const again = await approveAndSend(draft().id, payload({ body: "changed" })).catch((e) => e);
+    expect((await getThread(draft().id, "issues"))?.status).toBe("sent");
+    const again = await approveAndSend(draft().id, payload({ body: "changed" }), "issues").catch((e) => e);
     expect(again).toMatchObject({ status: 409, code: "already_sent" });
     expect(mailer.send).toHaveBeenCalledTimes(1);
   });
 
   it("mailto: approved -> PATCH sent -> approve with a different body is 409; nothing sent", async () => {
     mailer.kind = "mailto";
-    await saveDraft(draft());
-    await approveAndSend(draft().id, payload());
+    await saveDraft(draft(), "issues");
+    await approveAndSend(draft().id, payload(), "issues");
     const res = await statusPATCH(json("http://test/x", "PATCH", { status: "sent" }), ctx(draft().id));
     expect(res.status).toBe(200);
     expect((await res.json()).status).toBe("sent");
-    await expect(approveAndSend(draft().id, payload({ body: "changed" }))).rejects.toMatchObject({
+    await expect(approveAndSend(draft().id, payload({ body: "changed" }), "issues")).rejects.toMatchObject({
       status: 409,
       code: "already_sent",
     });
