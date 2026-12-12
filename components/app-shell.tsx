@@ -19,12 +19,19 @@ import {
 
 const DemoContext = createContext(true);
 export const useDemo = () => useContext(DemoContext);
+export function BrandMark() {
+  return (
+    <svg width="34" height="34" viewBox="0 0 36 36" fill="var(--pink)" aria-hidden="true">
+      <path d="M2 12 18 3l16 9-16 9z" />
+      <path d="M2 18.5l4.1-2.3L18 22.9l11.9-6.7 4.1 2.3-16 9z" />
+      <path d="M2 25l4.1-2.3L18 29.4l11.9-6.7L34 25l-16 9z" />
+    </svg>
+  );
+}
 export function Brand() {
   return (
     <Link href="/" className="brand" aria-label="Recoup home">
-      <svg width="34" height="34" viewBox="0 0 36 36" fill="var(--pink)" aria-hidden="true">
-        <path d="M2 12 18 3l16 9-16 9zM2 18.5l4.1-2.3L18 22.9l11.9-6.7 4.1 2.3-16 9zM2 25l4.1-2.3L18 29.4l11.9-6.7L34 25l-16 9z" />
-      </svg>
+      <BrandMark />
       Recoup
     </Link>
   );

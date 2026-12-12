@@ -19,8 +19,8 @@ async function paint(canvas: HTMLCanvasElement, style: Style, { headline, label,
   const tree = new Image();
   if (style === "Bloom") tree.src = "/recoup-bloom.webp";
   await Promise.allSettled([
-    document.fonts.load("500 40px Geist"),
-    document.fonts.load("500 30px GeistMono"),
+    document.fonts.load("500 40px Manrope"),
+    document.fonts.load("600 30px Manrope"),
     ...(style === "Bloom" ? [tree.decode()] : []),
   ]);
   c.fillStyle = paper;
@@ -76,9 +76,9 @@ async function paint(canvas: HTMLCanvasElement, style: Style, { headline, label,
     ),
   );
   c.restore();
-  const text = (value: string, size: number, top: number, width: number, color: string = ink, mono = false) => {
-    c.font = "500 " + size + "px " + (mono ? "GeistMono, monospace" : "Geist, sans-serif");
-    c.letterSpacing = (mono ? 1 : -size * 0.045) + "px";
+  const text = (value: string, size: number, top: number, width: number, color: string = ink, caps = false) => {
+    c.font = (caps ? "600 " : "500 ") + size + "px Manrope, sans-serif";
+    c.letterSpacing = (caps ? 2 : -size * 0.04) + "px";
     c.fillStyle = color;
     c.fillText(value, 72, top, width);
   };

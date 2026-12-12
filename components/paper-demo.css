@@ -75,7 +75,7 @@
   text-transform: uppercase;
   color: #ffeeffce;
   letter-spacing: 0.12em;
-  font: 0.75rem var(--font-geist-mono);
+  font: 520 0.75rem var(--font-sans);
 }
 .paper-sheet,
 .paper-back {
@@ -252,7 +252,8 @@
   right: 18px;
   top: 16px;
   color: #ffeeffce;
-  font: 0.8rem var(--font-geist-mono);
+  font: 500 0.8rem var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 .how-heading {
   display: flex;

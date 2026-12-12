@@ -47,7 +47,11 @@ export function ScrollGuide({ home = false }: { home?: boolean }) {
       }
       root.style.setProperty("--read", String(progress));
       root.toggleAttribute("data-chapters", y > window.innerHeight * 0.48);
-      root.toggleAttribute("data-return", (rising || bottom) && y > Math.min(420, window.innerHeight * 0.55));
+      const footerVisible = home && height - y < 100;
+      root.toggleAttribute(
+        "data-return",
+        !footerVisible && (rising || bottom) && y > Math.min(420, window.innerHeight * 0.55),
+      );
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);

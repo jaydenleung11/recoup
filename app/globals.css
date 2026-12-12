@@ -130,22 +130,15 @@
 }
 
 @font-face {
-  font-family: Geist;
-  src: url(/fonts/geist-latin.woff2) format("woff2");
-  font-weight: 100 900;
+  font-family: Manrope;
+  src: url(/fonts/manrope-latin.woff2) format("woff2");
+  font-weight: 200 800;
   font-display: swap;
 }
 @font-face {
   font-family: GeistMono;
   src: url(/fonts/geist-mono-latin.woff2) format("woff2");
   font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: Newsreader;
-  src: url(/fonts/newsreader.ttf);
-  font-weight: 400;
-  font-style: italic;
   font-display: swap;
 }
 html.dark {
@@ -155,7 +148,7 @@ html.dark {
   --muted: #b6b2b7;
   --line: #343035;
   --surface: #151315;
-  --font-sans: Geist, Arial, sans-serif;
+  --font-sans: Manrope, Arial, sans-serif;
   --font-geist-mono: GeistMono, monospace;
   scroll-behavior: smooth;
 }
@@ -194,8 +187,8 @@ button:disabled {
 .brand {
   display: inline-flex;
   font-size: 1.65rem;
-  letter-spacing: -0.06em;
-  font-weight: 590;
+  letter-spacing: -0.05em;
+  font-weight: 560;
   gap: 9px;
   line-height: 1.2;
 }
@@ -210,8 +203,8 @@ button:disabled {
 .btn {
   min-height: 44px;
   font-size: 0.93rem;
-  font-weight: 540;
-  letter-spacing: -0.02em;
+  font-weight: 570;
+  letter-spacing: -0.012em;
   padding: 10px 21px;
   background: var(--pink);
   color: #170c11;
@@ -264,13 +257,13 @@ button:disabled {
 .page-title {
   font-size: clamp(2.15rem, 4vw, 3.4rem);
   line-height: 1.1;
-  letter-spacing: -0.055em;
-  font-weight: 500;
+  letter-spacing: -0.048em;
+  font-weight: 420;
 }
 .eyebrow {
-  font: 500 0.79rem/1.5 var(--font-geist-mono);
+  font: 590 0.79rem/1.5 var(--font-sans);
   text-transform: uppercase;
-  letter-spacing: 0.11em;
+  letter-spacing: 0.155em;
   color: var(--pink);
   margin-bottom: 10px;
 }
@@ -356,7 +349,7 @@ select {
   display: none;
 }
 .demochip {
-  font: 500 0.76rem/1.4 var(--font-geist-mono);
+  font: 560 0.76rem/1.4 var(--font-sans);
   letter-spacing: 0.06em;
   color: var(--pink);
   border-color: #ffc0d041;

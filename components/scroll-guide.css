@@ -262,14 +262,12 @@
 }
 @keyframes heading-rise {
   from {
-    opacity: 0.18;
-    translate: 0 38px;
-    clip-path: inset(0 0 54% 0);
+    opacity: 0.28;
+    translate: 0 20px;
   }
   to {
     opacity: 1;
     translate: 0;
-    clip-path: inset(-12%);
   }
 }
 @keyframes bill-tilt {
@@ -320,5 +318,128 @@
   to {
     opacity: 1;
     clip-path: inset(0);
+  }
+}
+
+.scroll-ribbon {
+  position: relative;
+  height: clamp(94px, 9.3vw, 170px);
+  pointer-events: none;
+  color: var(--pink);
+}
+.scroll-ribbon canvas {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  height: 185%;
+  width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .hero-copy h1 em {
+      background: linear-gradient(108deg, var(--pink) 38%, #fff 50%, var(--pink) 62%) 100% 0 / 275% 100%;
+      color: transparent;
+      background-clip: text;
+      animation: polish linear both;
+      animation-timeline: --cover;
+      animation-range: exit 0% exit 55%;
+    }
+    .recoup-home #how {
+      view-timeline-name: --paper;
+    }
+    .recoup-home #how h2 em {
+      background: linear-gradient(100deg, var(--pink) 38%, #fff 50%, color-mix(in srgb, var(--pink) 65%, white) 62%)
+        100% 0/275% 100%;
+      color: transparent;
+      background-clip: text;
+      animation: polish both linear;
+      animation-timeline: --paper;
+      animation-range: contain 0% contain 100%;
+    }
+    .recoup-home #sample details {
+      view-timeline-name: --charge;
+    }
+    .charge-share {
+      animation: measure-charge both linear;
+      animation-timeline: --charge;
+      animation-range: entry 25% cover 32%;
+    }
+    .recoup-home footer {
+      view-timeline-name: --closing;
+    }
+    .closing-mark span span,
+    .closing-mark svg path {
+      animation: fold-letter both cubic-bezier(0.18, 0.7, 0.24, 1);
+      animation-timeline: --closing;
+      animation-range: entry var(--start, 5%) entry var(--end, 65%);
+    }
+    .closing-mark > svg path {
+      animation-name: fold-layer;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .closing-mark > svg path:nth-child(2) {
+      --start: 12%;
+      --end: 70%;
+    }
+    .closing-mark > svg path:first-child {
+      --start: 20%;
+      --end: 78%;
+    }
+    .closing-mark span span:nth-child(2) {
+      --start: 10%;
+      --end: 70%;
+    }
+    .closing-mark span span:nth-child(3) {
+      --start: 15%;
+      --end: 75%;
+    }
+    .closing-mark span span:nth-child(4) {
+      --start: 20%;
+      --end: 80%;
+    }
+    .closing-mark span span:nth-child(5) {
+      --start: 25%;
+      --end: 85%;
+    }
+    .closing-mark span span:nth-child(6) {
+      --start: 30%;
+      --end: 90%;
+    }
+  }
+}
+@media (forced-colors: active) {
+  .recoup-home :is(.hero-copy h1, #how h2) em {
+    color: CanvasText;
+  }
+}
+@keyframes polish {
+  to {
+    background-position: 0% 0;
+  }
+}
+@keyframes measure-charge {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fold-letter {
+  from {
+    opacity: 0.15;
+    transform: perspective(650px) translateY(0.55em) rotateX(-63deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(650px) translateY(0) rotateX(0);
+  }
+}
+@keyframes fold-layer {
+  from {
+    opacity: 0.1;
+    transform: translateY(120%) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }

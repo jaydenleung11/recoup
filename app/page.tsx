@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Brand } from "@/components/app-shell";
+import { Brand, BrandMark } from "@/components/app-shell";
 import {
   CircleCheck,
   FileCheck2,
@@ -18,6 +18,7 @@ import {
 import audit from "@/fixtures/demo.audit.json";
 import clean from "@/fixtures/clean.audit.json";
 import { formatMoney } from "@/lib/api";
+import { ScrollRibbon } from "@/components/scroll-ribbon";
 import { Canopy } from "@/components/canopy";
 import { BillChallenge } from "@/components/bill-challenge";
 import { AuditTour } from "@/components/demo-tour";
@@ -115,6 +116,11 @@ function Sample() {
                   </span>
                   <strong>+{money(finding.recoverable)}</strong>
                   <Plus size={18} />
+                  <i
+                    aria-hidden="true"
+                    className="charge-share"
+                    style={{ width: (finding.recoverable.cents / report.totalPotential.cents) * 100 + "%" }}
+                  />
                 </summary>
                 <p>{finding.evidence.at(-1)?.note}</p>
                 <Link href={"/findings/" + finding.id + "?fixture=issues"}>Review evidence</Link>
@@ -191,6 +197,7 @@ export default function Home() {
           </a>
         </section>
       </div>
+      <ScrollRibbon />
       <section className="section" id="how">
         <div className="how-sticky">
           <div className="how-heading">
@@ -257,20 +264,21 @@ export default function Home() {
       {tour !== undefined && <AuditTour initial={tour} close={() => setTour(undefined)} />}
       {challenge && <BillChallenge close={() => setChallenge(false)} />}
       <footer>
-        <Brand />
-        <Link href="/connect" className="cluster">
-          <Layers2 size={17} />
-          Data sources
-        </Link>
-        <a
-          href="#top"
-          onClick={(e) => {
-            e.preventDefault();
-            window.scrollTo({ top: 0 });
-          }}
-        >
-          Back to top
+        <a className="closing-mark" href="#top" aria-label="Recoup home">
+          <BrandMark />
+          <span aria-hidden="true">
+            {Array.from("Recoup", (letter, i) => (
+              <span key={i}>{letter}</span>
+            ))}
+          </span>
         </a>
+        <div className="closing-links">
+          <Link href="/connect" className="cluster">
+            <Layers2 size={17} />
+            Data sources
+          </Link>
+          <a href="#top">Back to top</a>
+        </div>
       </footer>
     </div>
   );
