@@ -78,15 +78,22 @@ afterEach(async () => {
 
 describe("POST /api/portal/start", () => {
   it("returns 202 {jobId, status: queued} in under 1000 ms without touching String", async () => {
+    // Load the route and job modules first: the bar is for request handling, not a cold module import.
+    const { POST } = await loadRoute<StartRoute>("../../app/api/portal/start/route");
+    const { getJob } = await loadJob();
+    const req = new Request(`${SITE}/api/portal/start`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({}),
+    });
     const t0 = performance.now();
-    const res = await start();
+    const res = await POST(req);
     const elapsed = performance.now() - t0;
     expect(res.status).toBe(202);
     const body = await res.json();
     expect(body).toEqual({ jobId: expect.stringMatching(/^[0-9a-f-]{36}$/), status: "queued" });
     expect(elapsed).toBeLessThan(1000);
     expect(stringCalls()).toEqual([]);
-    const { getJob } = await loadJob();
     expect(await getJob(body.jobId)).toMatchObject({ id: body.jobId, status: "queued", origin: "portal-demo" });
   });
 
