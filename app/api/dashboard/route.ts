@@ -1,8 +1,13 @@
-import { fixtureMode, fixturePrefix, loadFixture } from "@/lib/fixtures";
-import { handle, ok } from "@/lib/http";
+import { runAudit } from "@/lib/detect";
+import { fixtureMode } from "@/lib/fixtures";
+import { getSnapshotFor, handle, ok } from "@/lib/http";
+import { deriveDashboard } from "@/lib/platform/dashboard";
+import { listThreads } from "@/lib/platform/inquiries";
 import { DashboardSummarySchema } from "@/lib/schemas";
 
-// TODO(lane2): derive from runAudit(snapshot) + stored inquiries instead of the fixture.
+// Reads the request (fixture mode from req.url / cookie), so this handler is per-request dynamic without connection().
 export const GET = handle(async (req: Request) => {
-  return ok(DashboardSummarySchema, loadFixture(`${fixturePrefix(fixtureMode(req))}.dashboard`));
+  const snapshot = await getSnapshotFor(req);
+  const threads = await listThreads(fixtureMode(req));
+  return ok(DashboardSummarySchema, deriveDashboard(runAudit(snapshot), snapshot, threads));
 });
