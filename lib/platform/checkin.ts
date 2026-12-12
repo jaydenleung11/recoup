@@ -1,7 +1,7 @@
 // lib/platform/checkin.ts (Lane 2, node N6). Scheduled jobs. NEITHER job ever sends email (decision D3).
 import type { InquiryDraft, InquiryThread, ISODateTime, Period } from "../contracts";
 import { getStore } from "../store";
-import { appendThreadEvent, getDraft, getSentAt, getThread, listStoredThreads, saveDraft } from "./inquiries";
+import { appendThreadEvent, getDraft, getSentAt, getThread, ID_RE, listStoredThreads, saveDraft } from "./inquiries";
 import { getMailer } from "./mailer";
 
 const DEFAULT_FOLLOWUP_MINUTES = 3 * 24 * 60;
@@ -21,6 +21,8 @@ function followupMinutes(): number {
 async function isDue(t: InquiryThread, scope: string, now: Date): Promise<boolean> {
   // A follow-up gets no follow-up of its own.
   if (t.id.endsWith(FOLLOWUP_SUFFIX)) return false;
+  // An id the follow-up draft could not be read or approved under: skip before anything is written.
+  if (!ID_RE.test(`${t.id}${FOLLOWUP_SUFFIX}`)) return false;
   if (t.status !== "sent" && t.status !== "awaiting_response") return false;
   if (t.events.some((e) => e.type === "reply" || e.type === "followup")) return false;
   const sentAt = (await getSentAt(t.id, scope)) ?? t.events.find((e) => e.type === "sent")?.at;

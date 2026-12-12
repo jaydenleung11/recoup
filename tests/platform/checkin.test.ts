@@ -1,6 +1,7 @@
 // N6: scheduled jobs prepare drafts and records, and never send.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { InboundMessage, InquiryDraft, InquiryThread } from "../../lib/contracts";
+import { POST as approvePost } from "../../app/api/inquiries/[id]/approve/route";
+import type { InboundMessage, InquiryDraft, InquiryThread, OutboundEmail } from "../../lib/contracts";
 import { getStore, resetStoreForTests } from "../../lib/store";
 
 const mailer = vi.hoisted(() => ({
@@ -170,6 +171,70 @@ describe("runFollowups", () => {
     await runFollowups(later);
     expect((await getDraft("inq-1-f1"))?.to).toBe("manager@example.com");
     expect(mailer.send).not.toHaveBeenCalled();
+  });
+
+  it("skips a thread whose <id>-f1 is too long for a draft id (98 chars), but not one at 97", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const tooLong = "a".repeat(98);
+    const longest = "b".repeat(97);
+    await seed({ id: tooLong });
+    await seed({ id: longest });
+    expect(await runFollowups(later)).toEqual({ drafted: [`${longest}-f1`] });
+    expect(await getStore().list("draft/")).toEqual([`draft/${longest}-f1`]);
+    expect(await types(`thread/${tooLong}`)).toEqual(["sent"]);
+    expect(await types(`thread/${longest}`)).toEqual(["sent", "followup"]);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("skips a thread whose id has characters a draft id cannot hold, and carries on", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await seed({ id: "a_bad.id" });
+    await seed({ id: "b-good" });
+    expect(await runFollowups(later)).toEqual({ drafted: ["b-good-f1"] });
+    expect(await getStore().list("draft/")).toEqual(["draft/b-good-f1"]);
+    expect(await types("thread/a_bad.id")).toEqual(["sent"]);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});
+
+describe("approving a follow-up draft through the route", () => {
+  const post = (id: string, fixture: string, draft: InquiryDraft) =>
+    approvePost(
+      new Request(`http://localhost/api/inquiries/${id}/approve?fixture=${fixture}`, {
+        method: "POST",
+        body: JSON.stringify({ to: draft.to, subject: draft.subject, body: draft.body }),
+      }),
+      { params: Promise.resolve({ id }) },
+    );
+
+  it.each([
+    { parent: "issues", other: "clean" },
+    { parent: "clean", other: "issues" },
+  ])("sends it in the parent's Gmail thread under ?fixture=$parent only", async ({ parent, other }) => {
+    // Like Gmail: a send keeps the thread it was given, else it starts a new one.
+    mailer.send.mockImplementation(async (email: OutboundEmail & { threadId?: string }) => ({
+      messageId: "m2",
+      threadId: email.threadId ?? "g-new",
+    }));
+    await seed({ gmailThreadId: "g-parent" }, parent);
+    expect(await runFollowups(later)).toEqual({ drafted: ["inq-1-f1"] });
+    const draft = (await getDraft("inq-1-f1", parent))!;
+
+    const hidden = await post("inq-1-f1", other, draft);
+    expect(hidden.status).toBe(404);
+    expect(await hidden.json()).toMatchObject({ code: "draft_not_found" });
+    expect(mailer.send).not.toHaveBeenCalled();
+    expect(await getStore().list("approval/")).toEqual([]);
+    expect(await getStore().list("thread/")).toEqual([`thread/${parent}/inq-1`]);
+
+    const res = await post("inq-1-f1", parent, draft);
+    expect(res.status).toBe(200);
+    expect(mailer.send).toHaveBeenCalledTimes(1);
+    expect(mailer.send).toHaveBeenCalledWith({ to: DEMO, subject: draft.subject, body: draft.body, threadId: "g-parent" });
+    expect(await res.json()).toMatchObject({ id: "inq-1-f1", status: "sent", gmailThreadId: "g-parent" });
+    expect((await getStore().get<InquiryThread>(`thread/${parent}/inq-1-f1`))?.gmailThreadId).toBe("g-parent");
   });
 });
 
