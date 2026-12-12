@@ -29,7 +29,9 @@ UI "Upgrade" -> POST /api/billing/checkout -> Whop checkout configuration (varia
 | `payment.succeeded` | unchanged (acknowledged) |
 | anything else | ignored, 200 |
 
-**User mapping.** Checkout sends `metadata: { userId }`, and Whop copies checkout metadata onto memberships, so the webhook uses `data.metadata.userId`. If that is missing, it falls back to `"demo"` when `data.variant_id === WHOP_PREMIUM_PLAN_ID`. Membership events for other plans with no metadata are ignored. Only `"demo"` is accepted, because the app has a single demo user.
+**User mapping.** Checkout sends `metadata: { userId }`, and Whop copies checkout metadata onto memberships, so the webhook uses `data.metadata.userId`. If that is missing, it falls back to `"demo"` when `data.variant_id === WHOP_PREMIUM_PLAN_ID`. Membership events for other plans with no metadata are ignored. Only `"demo"` is accepted, because the app has a single demo user. A deactivation whose membership id differs from the stored `whopMembershipId` is ignored, so a late event for an older membership can't downgrade a newer active one.
+
+**Known limit:** dedupe is get-then-set, not atomic. Two deliveries of the same id at the same moment can both be processed. That is harmless here, because both carry the same verified payload.
 
 The handler never logs payloads, headers or secrets. The dedupe record stores only the event type and when it was processed.
 
