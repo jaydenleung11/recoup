@@ -1,4 +1,5 @@
 // T15: reviewer findings R-T3T5 (M1 job timeout, M2 no demo threads on real data, m2 id validation, m3 log leak, trigger contract).
+import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtractedDocument, InquiryThread } from "../../lib/contracts";
 import { loadFixture } from "../../lib/fixtures";
@@ -66,6 +67,13 @@ afterEach(async () => {
   setDataSource(savedDataSource);
 });
 
+async function seedDoneLease() {
+  const id = randomUUID();
+  const document = { ...loadFixture("extract.lease"), fileName: "lease.pdf" };
+  await getStore().set(`upload-meta/${id}`, { fileName: "lease.pdf", mimeType: "application/pdf", kind: "lease" });
+  await getStore().set(`extracted/${id}`, { id, status: "done", document });
+}
+
 // ---------- (a) M2: real data never mixes with demo threads ----------
 describe.each(["live", "upload"])("(a) DATA_SOURCE=%s excludes demo fixture threads", (dataSource) => {
   beforeEach(() => setDataSource(dataSource));
@@ -112,7 +120,9 @@ describe.each(["live", "upload"])("(a) DATA_SOURCE=%s excludes demo fixture thre
   });
 
   it.each(["", "?fixture=issues", "?fixture=clean"])("GET /api/dashboard%s counts only stored threads", async (qs) => {
-    await getStore().set("snapshot/demo", loadFixture("demo.snapshot"));
+    // Live reads the signed-ingest snapshot; upload builds it from done extraction jobs (T9: it ignores the ingest snapshot).
+    if (dataSource === "live") await getStore().set("snapshot/demo", loadFixture("demo.snapshot"));
+    else await seedDoneLease();
     const empty = await (await dashboardGET(new Request(`http://test/api/dashboard${qs}`))).json();
     expect(empty.confirmedSavings).toEqual(usd(0)); // not the demo $180
     expect(empty.activeInquiries).toBe(0); // not the demo 2
