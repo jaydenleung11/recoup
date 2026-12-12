@@ -14,7 +14,7 @@ lib/contracts.ts is FROZEN. Change only via PR + ping the team channel. Only Lan
 
 ## Ownership (one owner per directory; don't edit other lanes' dirs)
 Lane 1 UI+market+pitch: app/ (except app/api), components/, lib/api.ts, lib/market/, docs/pitch.md, backup video
-Lane 2 Platform: app/api/**, netlify/functions/, lib/platform/, lib/store.ts, lib/http.ts, lib/errors.ts, lib/schemas.ts, lib/fixtures.ts, lib/contracts.ts (non-snapshot types), netlify.toml, .github/, deploy
+Lane 2 Platform: app/api/** (incl. app/api/portal/, app/api/demo-portal/), netlify/functions/, lib/platform/, lib/portal/, lib/store.ts, lib/http.ts, lib/errors.ts, lib/schemas.ts, lib/fixtures.ts, lib/contracts.ts (non-snapshot types), netlify.toml, .github/, deploy
 Lane 3 Intelligence: lib/bilt/, lib/detect/, lib/extract/, lib/explain/, fixtures/, scripts/bilt-sync.ts, docs/bilt-*.md, docs/mcp-gaps.md
 
 ## Hard rules
