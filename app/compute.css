@@ -902,13 +902,4 @@ footer a:hover {
   .lines details[open] > :not(summary) {
     animation-duration: 0.32s;
   }
-  @supports (animation-timeline: view()) {
-    .recoup-home .section > h2,
-    .pricegrid > .panel,
-    .statement {
-      animation: lift-in both linear;
-      animation-timeline: view();
-      animation-range: entry 0% entry 45%;
-    }
-  }
 }

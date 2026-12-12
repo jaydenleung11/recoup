@@ -1,6 +1,6 @@
 .skyline.panel {
   padding: 0;
-  overflow: hidden;
+  overflow: clip;
   background: linear-gradient(140deg, #18111f, #161317);
 }
 .skyline header,

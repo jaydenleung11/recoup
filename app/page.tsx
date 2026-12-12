@@ -132,7 +132,7 @@ export default function Home() {
   const [menu, setMenu] = useState(false);
   return (
     <div className="recoup-home">
-      <div className="intro">
+      <div className="intro" id="top">
         <header className="homebar">
           <Brand />
           <nav data-open={menu} aria-label="Main">
@@ -185,16 +185,25 @@ export default function Home() {
             </div>
           </div>
           <Canopy open={setTour} playChallenge={() => setChallenge(true)} />
+          <a className="scroll-invite" href="#how">
+            <span aria-hidden="true" />
+            Scroll to explore
+          </a>
         </section>
       </div>
       <section className="section" id="how">
-        <p className="eyebrow">How it works</p>
-        <h2>
-          Paying rent is automated.
-          <br />
-          <em>Checking it should be too.</em>
-        </h2>
-        <PaperDemo />
+        <div className="how-sticky">
+          <div className="how-heading">
+            <p className="eyebrow">How it works</p>
+            <a href="#sample">Skip to sample bill</a>
+          </div>
+          <h2>
+            Paying rent is automated.
+            <br />
+            <em>Checking it should be too.</em>
+          </h2>
+          <PaperDemo />
+        </div>
       </section>
       <Sample />
       <section id="pricing" className="section">

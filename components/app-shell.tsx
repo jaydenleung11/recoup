@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffects } from "./appearance";
 import { QuickSwitch } from "./quick-switch";
+import { ScrollGuide } from "./scroll-guide";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import {
@@ -44,7 +45,13 @@ export function AppShell({ children, demo }: { children: ReactNode; demo: boolea
   const f = query.get("fixture");
   const q = f === "clean" || f === "issues" ? "?fixture=" + f : "";
   const [open, setOpen] = useState(false);
-  if (path === "/") return <main>{children}</main>;
+  if (path === "/")
+    return (
+      <main>
+        {children}
+        <ScrollGuide home />
+      </main>
+    );
   return (
     <DemoContext.Provider value={demo}>
       <div className="workspace">
@@ -87,6 +94,7 @@ export function AppShell({ children, demo }: { children: ReactNode; demo: boolea
         <main key={path + q} className="workpage">
           {children}
         </main>
+        <ScrollGuide key={"guide" + path + q} />
       </div>
     </DemoContext.Provider>
   );
