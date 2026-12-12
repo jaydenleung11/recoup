@@ -20,7 +20,16 @@ interface UploadMeta {
   fileName: string;
   mimeType: string;
   kind: DocKind;
+  createdAt: string;
 }
+
+/** Ids are server-generated UUIDs; anything else never reaches a store key. */
+const ID_RE = /^[0-9a-f-]{36}$/;
+const DEFAULT_TIMEOUT_MS = 5 * 60_000;
+const timeoutMs = () => {
+  const n = Number(process.env.EXTRACTION_TIMEOUT_MS);
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_TIMEOUT_MS;
+};
 
 const bytesKey = (id: string) => `upload/${id}`;
 const metaKey = (id: string) => `upload-meta/${id}`;
@@ -44,7 +53,12 @@ export async function createUpload(input: {
   }
   const id = randomUUID();
   const store = getStore();
-  const meta: UploadMeta = { fileName: input.fileName, mimeType: input.mimeType, kind: input.kind };
+  const meta: UploadMeta = {
+    fileName: input.fileName,
+    mimeType: input.mimeType,
+    kind: input.kind,
+    createdAt: new Date().toISOString(),
+  };
   const job: ExtractionJob = { id, status: "processing" };
   await store.setBytes(bytesKey(id), input.bytes);
   await store.set(metaKey(id), meta);
@@ -54,6 +68,7 @@ export async function createUpload(input: {
 
 /** Run extraction for a stored upload and record extracted/<id>. Never throws; failures are recorded. */
 export async function runExtraction(id: string): Promise<ExtractionJob> {
+  if (!ID_RE.test(id)) return { id, status: "failed", error: "Invalid document id" };
   const store = getStore();
   const record = async (job: ExtractionJob) => {
     await store.set(jobKey(id), job);
@@ -70,10 +85,16 @@ export async function runExtraction(id: string): Promise<ExtractionJob> {
     }
     const bytes = await store.getBytes(bytesKey(id));
     if (!bytes) return await record({ id, status: "failed", error: "Upload bytes not found" });
-    const document = await extractDocument({ ...meta, bytes });
+    const document = await extractDocument({
+      fileName: meta.fileName,
+      mimeType: meta.mimeType,
+      kind: meta.kind,
+      bytes,
+    });
     return await record({ id, status: "done", document });
   } catch (err) {
-    console.error("[runExtraction] failed", id, err instanceof Error ? err.message : "unknown error");
+    // Log the error class only: messages from the model or schema validation can quote document text.
+    console.error("[runExtraction] failed", id, err instanceof Error ? err.name : "UnknownError");
     try {
       return await record({ id, status: "failed", error: "Extraction failed" });
     } catch {
@@ -82,8 +103,17 @@ export async function runExtraction(id: string): Promise<ExtractionJob> {
   }
 }
 
+/** A job still "processing" past EXTRACTION_TIMEOUT_MS (default 5 min) reads back as failed (extraction_timeout). */
 export async function getExtraction(id: string): Promise<ExtractionJob | undefined> {
-  return getStore().get<ExtractionJob>(jobKey(id));
+  if (!ID_RE.test(id)) return undefined;
+  const store = getStore();
+  const job = await store.get<ExtractionJob>(jobKey(id));
+  if (!job || job.status !== "processing") return job;
+  const meta = await store.get<UploadMeta>(metaKey(id));
+  if (meta && Date.now() - Date.parse(meta.createdAt) > timeoutMs()) {
+    return { id, status: "failed", error: "extraction_timeout: extraction did not finish in time" };
+  }
+  return job;
 }
 
 /** Ask the Netlify background function to run the job. It answers 202 at once, so awaiting this is cheap. Best effort. */

@@ -10,7 +10,7 @@ import type {
   InquiryThread,
   Money,
 } from "../contracts";
-import { HttpError } from "../errors";
+import { HttpError, isFixtureMode } from "../errors";
 import { loadFixture, type FixtureMode } from "../fixtures";
 import { getStore } from "../store";
 import { allowedRecipient, getMailer, mailerKind } from "./mailer";
@@ -33,9 +33,53 @@ interface Approval {
 /** A sending marker older than this is treated as a crashed send that may be retried. */
 const SENDING_STALE_MS = 2 * 60 * 1000;
 
-const draftKey = (id: string) => `draft/${id}`;
-const approvalKey = (id: string) => `approval/${id}`;
-const threadKey = (id: string) => `thread/${id}`;
+// Scopes. In fixture mode every record is stored under the fixture it was made in ("issues" | "clean"), so a thread
+// created or changed under one fixture never shows under the other. Live/upload mode uses scope "" (the plain keys).
+// Omitted scope = "" (plain keys; in fixture mode a plain lookup also finds a record under any fixture scope). Keys: <kind>/<id> (scope "") or <kind>/<scope>/<id>. Reads fall back from the scoped key to the plain key.
+//
+// Helpers for other lanes (netlify/functions followups):
+//   scopeOf(mode: FixtureMode): string                                    effective scope for a request's fixture mode
+//   listStoredThreads(): Promise<{ thread: InquiryThread; scope: string }[]>   every stored thread, never fixture ones
+//   getSentAt(id: string, scope?: string): Promise<string | undefined>    durable approval sentAt
+//   appendThreadEvent(id, event: InquiryEvent, scope?): Promise<InquiryThread | undefined>   re-read, append, save; status unchanged
+//   saveDraft(d: InquiryDraft, scope?: string): Promise<void>   (default: plain key; getDraft falls back to it)
+//   getDraft(id: string, scope?: string): Promise<InquiryDraft | undefined>
+//   getThread(id: string, scope?: string): Promise<InquiryThread | undefined>
+const scoped = (kind: string, id: string, scope: string) => (scope ? `${kind}/${scope}/${id}` : `${kind}/${id}`);
+const draftKey = (id: string, scope = "") => scoped("draft", id, scope);
+const approvalKey = (id: string, scope = "") => scoped("approval", id, scope);
+const threadKey = (id: string, scope = "") => scoped("thread", id, scope);
+
+/** Effective storage scope for a request: the fixture in fixture mode, "" otherwise. */
+export function scopeOf(mode: FixtureMode): string {
+  return isFixtureMode() ? mode : "";
+}
+
+/** Scopes to look in, in order: the given one, then the plain key; a plain lookup in fixture mode also tries each fixture. */
+function lookupScopes(scope: string): string[] {
+  if (scope) return [scope, ""];
+  return isFixtureMode() ? ["", "issues", "clean"] : [""];
+}
+
+async function getScoped<T>(kind: string, id: string, scope: string): Promise<T | undefined> {
+  const store = getStore();
+  for (const s of lookupScopes(scope)) {
+    const v = await store.get<T>(scoped(kind, id, s));
+    if (v !== undefined) return v;
+  }
+  return undefined;
+}
+
+/** The scope an existing thread/approval for `id` lives in (so writes update it in place), else `scope`. */
+async function homeScope(id: string, scope: string): Promise<string> {
+  const store = getStore();
+  for (const s of lookupScopes(scope)) {
+    if ((await store.get(scoped("thread", id, s))) !== undefined || (await store.get(scoped("approval", id, s))) !== undefined) {
+      return s;
+    }
+  }
+  return scope;
+}
 const now = () => new Date().toISOString();
 const event = (type: InquiryEvent["type"], summary: string): InquiryEvent => ({ at: now(), type, summary });
 
@@ -63,64 +107,102 @@ export function approvalHash(p: ApproveInquiryRequest): string {
 }
 
 /** Store draft/<id>. When real recipients aren't allowed, `to` is forced to DEMO_RECIPIENT first. */
-export async function saveDraft(d: InquiryDraft): Promise<void> {
+export async function saveDraft(d: InquiryDraft, scope = ""): Promise<void> {
   const draft =
     process.env.ALLOW_REAL_RECIPIENTS === "true"
       ? d
       : { ...d, to: process.env.DEMO_RECIPIENT?.trim() || UNSET_DEMO_RECIPIENT };
-  await getStore().set(draftKey(d.id), draft);
+  await getStore().set(draftKey(d.id, scope), draft);
 }
 
-export async function getDraft(id: string): Promise<InquiryDraft | undefined> {
-  return getStore().get<InquiryDraft>(draftKey(id));
+export async function getDraft(id: string, scope = ""): Promise<InquiryDraft | undefined> {
+  return getScoped<InquiryDraft>("draft", id, scope);
 }
 
-export async function getThread(id: string): Promise<InquiryThread | undefined> {
-  return getStore().get<InquiryThread>(threadKey(id));
+export async function getThread(id: string, scope = ""): Promise<InquiryThread | undefined> {
+  return getScoped<InquiryThread>("thread", id, scope);
+}
+
+/** A thread for a request: the stored one, else (fixture mode, not ?fixture=clean) the demo fixture thread. */
+export async function findThread(id: string, scope: string): Promise<InquiryThread | undefined> {
+  return (await getThread(id, scope)) ?? (isFixtureMode() && scope !== "clean" ? fixtureThreads().find((t) => t.id === id) : undefined);
+}
+
+/** Every stored thread across all scopes (never fixture threads), each with its scope. */
+export async function listStoredThreads(): Promise<{ thread: InquiryThread; scope: string }[]> {
+  const store = getStore();
+  const out: { thread: InquiryThread; scope: string }[] = [];
+  for (const key of await store.list("thread/")) {
+    const parts = key.split("/"); // thread/<id> or thread/<scope>/<id>
+    const t = await store.get<InquiryThread>(key);
+    if (t) out.push({ thread: t, scope: parts.length > 2 ? parts[1] : "" });
+  }
+  return out;
+}
+
+export async function getSentAt(id: string, scope = ""): Promise<string | undefined> {
+  return (await getScoped<Approval>("approval", id, scope))?.sentAt;
+}
+
+/** Re-read the thread, append one event, save it in the same scope. Status is never changed. */
+export async function appendThreadEvent(id: string, e: InquiryEvent, requested = ""): Promise<InquiryThread | undefined> {
+  const scope = await homeScope(id, requested);
+  const thread = await getThread(id, scope);
+  if (!thread) return undefined;
+  const next = { ...thread, events: [...thread.events, e] };
+  await getStore().set(threadKey(id, scope), next);
+  return next;
 }
 
 function fixtureThreads(): InquiryThread[] {
   return loadFixture("demo.inquiries");
 }
 
-/** Stored threads, plus the demo fixture threads in "issues" mode (a stored thread wins on id). */
+/**
+ * Threads visible for a request. Live/upload: stored threads only. Fixture mode: threads stored under this fixture
+ * (plus plain-key ones), and the demo fixture threads under "issues"; a stored thread wins on id.
+ */
 export async function listThreads(mode: FixtureMode): Promise<InquiryThread[]> {
-  const store = getStore();
-  const keys = await store.list("thread/");
-  const stored = (await Promise.all(keys.map((k) => store.get<InquiryThread>(k)))).filter(
-    (t): t is InquiryThread => t !== undefined,
-  );
-  if (mode === "clean") return stored;
-  const storedIds = new Set(stored.map((t) => t.id));
-  return [...fixtureThreads().filter((t) => !storedIds.has(t.id)), ...stored];
+  const scope = scopeOf(mode);
+  const byId = new Map<string, InquiryThread>();
+  const all = await listStoredThreads();
+  for (const want of ["", scope]) {
+    if (want === "" || want === scope) for (const { thread, scope: s } of all) if (s === want) byId.set(thread.id, thread);
+  }
+  const stored = [...byId.values()];
+  if (!isFixtureMode() || mode === "clean") return stored;
+  return [...fixtureThreads().filter((t) => !byId.has(t.id)), ...stored];
 }
 
 /** In-flight approvals per inquiry id in this instance: a concurrent call waits, then re-evaluates. */
 const inFlight = new Map<string, Promise<InquiryThread>>();
+const flightKey = (id: string, scope: string) => `${scope}|${id}`;
 
 /** Throws HttpError 404 draft_not_found, 400 recipient_not_allowed, 409 already_sent. */
-export async function approveAndSend(id: string, p: ApproveInquiryRequest): Promise<InquiryThread> {
-  while (inFlight.has(id)) await inFlight.get(id)!.catch(() => undefined);
-  const run = approveOnce(id, p);
-  inFlight.set(id, run);
+export async function approveAndSend(id: string, p: ApproveInquiryRequest, scope = ""): Promise<InquiryThread> {
+  const fk = flightKey(id, scope);
+  while (inFlight.has(fk)) await inFlight.get(fk)!.catch(() => undefined);
+  const run = approveOnce(id, p, scope);
+  inFlight.set(fk, run);
   try {
     return await run;
   } finally {
-    if (inFlight.get(id) === run) inFlight.delete(id);
+    if (inFlight.get(fk) === run) inFlight.delete(fk);
   }
 }
 
-async function approveOnce(id: string, p: ApproveInquiryRequest): Promise<InquiryThread> {
+async function approveOnce(id: string, p: ApproveInquiryRequest, requested: string): Promise<InquiryThread> {
+  const scope = await homeScope(id, requested);
   const store = getStore();
-  const draft = await getDraft(id);
+  const draft = await getDraft(id, scope);
   if (!draft) throw new HttpError(404, "draft_not_found", `No draft ${id}`);
   if (!allowedRecipient(p.to)) {
     throw new HttpError(400, "recipient_not_allowed", "This recipient is not allowed in demo mode");
   }
 
   const hash = approvalHash(p);
-  const existingApproval = await store.get<Approval>(approvalKey(id));
-  const existingThread = await getThread(id);
+  const existingApproval = await getScoped<Approval>("approval", id, scope);
+  const existingThread = await getThread(id, scope);
   let thread: InquiryThread;
 
   if (existingApproval && isSent(existingApproval, existingThread)) {
@@ -132,11 +214,11 @@ async function approveOnce(id: string, p: ApproveInquiryRequest): Promise<Inquir
   if (existingApproval && existingThread) {
     if (existingApproval.hash === hash) {
       // Never sent (failed send, or a crashed one whose marker went stale): retry once per call with gmail.
-      if (mailerKind() === "gmail") return sendApproved(existingThread, p);
+      if (mailerKind() === "gmail") return sendApproved(existingThread, p, scope);
       return existingThread; // mailto: idempotent
     }
     // Not sent yet (e.g. mailto, or a failed send): the renter re-approved different content.
-    await store.set<Approval>(approvalKey(id), { hash, at: now(), to: p.to, subject: p.subject });
+    await store.set<Approval>(approvalKey(id, scope), { hash, at: now(), to: p.to, subject: p.subject });
     thread = {
       ...existingThread,
       status: "approved",
@@ -146,7 +228,7 @@ async function approveOnce(id: string, p: ApproveInquiryRequest): Promise<Inquir
       events: [...existingThread.events, event("approved", "Renter approved the updated inquiry.")],
     };
   } else {
-    await store.set<Approval>(approvalKey(id), { hash, at: now(), to: p.to, subject: p.subject });
+    await store.set<Approval>(approvalKey(id, scope), { hash, at: now(), to: p.to, subject: p.subject });
     thread = {
       id,
       findingIds: draft.findingIds,
@@ -157,38 +239,38 @@ async function approveOnce(id: string, p: ApproveInquiryRequest): Promise<Inquir
       events: [event("drafted", "Inquiry drafted."), event("approved", "Renter approved the inquiry.")],
     };
   }
-  await store.set(threadKey(id), thread);
+  await store.set(threadKey(id, scope), thread);
 
-  return sendApproved(thread, p);
+  return sendApproved(thread, p, scope);
 }
 
 /** Send exactly `p`, only if the stored approval hash (re-read now) matches it. Persists and returns the thread. */
-async function sendApproved(thread: InquiryThread, p: ApproveInquiryRequest): Promise<InquiryThread> {
+async function sendApproved(thread: InquiryThread, p: ApproveInquiryRequest, scope: string): Promise<InquiryThread> {
   const store = getStore();
   const email = { to: p.to, subject: p.subject, body: p.body };
-  const stored = await store.get<Approval>(approvalKey(thread.id));
+  const stored = await getScoped<Approval>("approval", thread.id, scope);
   if (!stored || stored.hash !== approvalHash(email)) {
     throw new HttpError(409, "approval_mismatch", "The approved content does not match what would be sent");
   }
 
   let next: InquiryThread;
   if (mailerKind() === "gmail") {
-    await store.set<Approval>(approvalKey(thread.id), { ...stored, sendingAt: now() });
+    await store.set<Approval>(approvalKey(thread.id, scope), { ...stored, sendingAt: now() });
     let threadId: string;
     try {
       ({ threadId } = await getMailer().send(email));
     } catch {
-      await store.set<Approval>(approvalKey(thread.id), stored); // clear the sending marker
+      await store.set<Approval>(approvalKey(thread.id, scope), stored); // clear the sending marker
       const failed: InquiryThread = {
         ...thread,
         status: "failed",
         events: [...thread.events, event("note", "Sending failed. Please try again later.")],
       };
-      await store.set(threadKey(thread.id), failed);
+      await store.set(threadKey(thread.id, scope), failed);
       return failed;
     }
     // Delivered: never take the failure branch. If the sent marker can't be written, sendingAt stays set.
-    await recordSent(thread.id, stored);
+    await recordSent(thread.id, stored, scope);
     next = {
       ...thread,
       status: "sent",
@@ -204,15 +286,15 @@ async function sendApproved(thread: InquiryThread, p: ApproveInquiryRequest): Pr
       ],
     };
   }
-  await store.set(threadKey(thread.id), next);
+  await store.set(threadKey(thread.id, scope), next);
   return next;
 }
 
 /** Write the durable sent marker, up to 3 attempts. Throws HttpError 500 send_state_unrecorded if all fail. */
-async function recordSent(id: string, stored: Approval): Promise<void> {
+async function recordSent(id: string, stored: Approval, scope: string): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      await getStore().set<Approval>(approvalKey(id), { ...stored, sentAt: now(), sentHash: stored.hash });
+      await getStore().set<Approval>(approvalKey(id, scope), { ...stored, sentAt: now(), sentHash: stored.hash });
       return;
     } catch {
       // retry
@@ -225,16 +307,18 @@ async function recordSent(id: string, stored: Approval): Promise<void> {
 export async function updateStatus(
   id: string,
   u: { status: InquiryStatus; note?: string; recovered?: Money },
+  requestedScope = "",
 ): Promise<InquiryThread> {
-  const thread = (await getThread(id)) ?? fixtureThreads().find((t) => t.id === id);
+  const thread = await findThread(id, requestedScope);
+  const scope = await homeScope(id, requestedScope);
   if (!thread) throw new HttpError(404, "inquiry_not_found", `No inquiry ${id}`);
-  const approval = await getStore().get<Approval>(approvalKey(id));
+  const approval = await getScoped<Approval>("approval", id, scope);
   if (isSent(approval, thread) && UNSENT.includes(u.status)) {
     throw new HttpError(400, "invalid_transition", `A sent inquiry cannot move back to ${u.status}`);
   }
   if (approval && !approval.sentAt && SENT_OR_BEYOND.includes(u.status)) {
     // The renter marked it sent (mailto path): record the durable sent marker for the approved content.
-    await getStore().set<Approval>(approvalKey(id), { ...approval, sentAt: now(), sentHash: approval.hash });
+    await getStore().set<Approval>(approvalKey(id, scope), { ...approval, sentAt: now(), sentHash: approval.hash });
   }
   const next: InquiryThread = {
     ...thread,
@@ -242,6 +326,6 @@ export async function updateStatus(
     ...(u.recovered ? { recovered: u.recovered } : {}),
     events: [...thread.events, event("status_change", u.note ?? `Status changed to ${u.status}.`)],
   };
-  await getStore().set(threadKey(id), next);
+  await getStore().set(threadKey(id, scope), next);
   return next;
 }

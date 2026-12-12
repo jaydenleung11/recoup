@@ -9,8 +9,10 @@ const SECRET = "test-secret-not-real";
 const NOW = 1_800_000_000;
 const now = () => Math.floor(Date.now() / 1000);
 // Distinct recent timestamps, so successful ingests in different tests never share a signature (replay guard).
+// Anchor the clock once: `now() - ++tick` collides when the wall clock advances 1 s between two calls (T-1, then (T+1)-2).
 let tick = 0;
-const fresh = () => now() - ++tick;
+const BASE = now();
+const fresh = () => BASE - ++tick;
 
 const signedHeaders = (body: string, secret = SECRET, ts = NOW, extra: Record<string, string> = {}) =>
   new Headers({ "x-recoup-timestamp": String(ts), "x-recoup-signature": signIngest(body, secret, ts), ...extra });

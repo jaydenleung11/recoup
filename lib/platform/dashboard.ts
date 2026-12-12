@@ -19,6 +19,24 @@ function nextPaymentDue(snapshot: HousingSnapshot): string | undefined {
   return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(day, dim)).padStart(2, "0")}`;
 }
 
+/**
+ * Open threads, counting one per finding: a thread whose audit findings are all already covered by an earlier open
+ * thread is a duplicate. Threads that cover no finding in this audit have no key to dedupe on and each count.
+ */
+function countActive(audit: AuditResult, threads: InquiryThread[]): number {
+  const known = new Set(audit.findings.map((f) => f.id));
+  const covered = new Set<string>();
+  let n = 0;
+  for (const t of threads) {
+    if (TERMINAL.includes(t.status)) continue;
+    const ids = t.findingIds.filter((id) => known.has(id));
+    if (ids.length > 0 && ids.every((id) => covered.has(id))) continue;
+    ids.forEach((id) => covered.add(id));
+    n++;
+  }
+  return n;
+}
+
 /** PURE. rentScore = clamp(100 - 7*high - 4*medium - 3*low, 0, 100). */
 export function deriveDashboard(
   audit: AuditResult,
@@ -34,7 +52,7 @@ export function deriveDashboard(
     monthlyRent: snapshot.lease.monthlyRent,
     potentialOvercharges: audit.totalPotential,
     confirmedSavings: usd(threads.reduce((s, t) => s + (t.recovered?.cents ?? 0), 0)),
-    activeInquiries: threads.filter((t) => !TERMINAL.includes(t.status)).length,
+    activeInquiries: countActive(audit, threads),
     ...(due ? { nextPaymentDue: due } : {}),
     trend: months.map((m) => ({ period: m.period, actual: m.actual, expected: m.expected })),
     rentScore: Math.min(100, Math.max(0, 100 - penalty)),
