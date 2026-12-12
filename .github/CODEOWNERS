@@ -13,6 +13,10 @@
 # /lib/schemas.ts  @LANE2_HANDLE
 # /lib/fixtures.ts @LANE2_HANDLE
 # /lib/http.ts     @LANE2_HANDLE
+# /lib/errors.ts   @LANE2_HANDLE
+# /lib/platform/   @LANE2_HANDLE
+# /scripts/smoke.ts @LANE2_HANDLE
+# /scripts/gmail-auth.ts @LANE2_HANDLE
 # /.github/        @LANE2_HANDLE
 # Lane 3: Intelligence
 # /lib/bilt/       @LANE3_HANDLE

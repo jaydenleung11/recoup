@@ -12,6 +12,18 @@ export class BadRequest extends Error {
   }
 }
 
+/** A client or state error with an explicit status. handle() turns it into an ApiError with this status and code. */
+export class HttpError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = "HttpError";
+  }
+}
+
 export class NotImplemented extends Error {
   constructor(
     public readonly lane: 1 | 2 | 3,
