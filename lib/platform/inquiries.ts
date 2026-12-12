@@ -55,6 +55,14 @@ export function scopeOf(mode: FixtureMode): string {
   return isFixtureMode() ? mode : "";
 }
 
+/**
+ * Why a plain ("") lookup in fixture mode also tries "issues" and "clean": library callers that pass no scope (the
+ * followup function, direct lib use) hold an id but not a request, and must still find the record wherever the route
+ * stored it. That is safe only because NO ROUTE ever passes "": every route derives its scope with
+ * scopeOf(fixtureMode(req)), which is "issues" or "clean" in fixture mode, so a request's lookup is [its scope, plain]
+ * and can never read the other fixture's record. Keep it that way: a new route must pass scopeOf(mode), never omit it.
+ * In live/upload mode scopeOf is "" and there are no fixture scopes to look into.
+ */
 /** Scopes to look in, in order: the given one, then the plain key; a plain lookup in fixture mode also tries each fixture. */
 function lookupScopes(scope: string): string[] {
   if (scope) return [scope, ""];
