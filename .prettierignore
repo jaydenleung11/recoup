@@ -1,0 +1,10 @@
+.next
+.netlify
+node_modules
+pnpm-lock.yaml
+components/ui
+# Verbatim files: copied exactly from the scaffold spec, do not reflow
+lib/contracts.ts
+lib/seams.ts
+CLAUDE.md
+AGENTS.md

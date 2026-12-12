@@ -1,0 +1,88 @@
+[
+  {
+    "id": "inq-2026-10-water",
+    "findingIds": ["f-2026-10-water-estimate"],
+    "status": "resolved",
+    "to": "manager@demo-property.example",
+    "subject": "Clarification regarding October water charge",
+    "events": [
+      {
+        "at": "2026-10-05T14:00:00Z",
+        "type": "drafted",
+        "summary": "Inquiry drafted about an estimated water charge."
+      },
+      {
+        "at": "2026-10-05T14:10:00Z",
+        "type": "approved",
+        "summary": "Renter approved the inquiry."
+      },
+      {
+        "at": "2026-10-05T14:11:00Z",
+        "type": "sent",
+        "summary": "Sent to the property manager."
+      },
+      {
+        "at": "2026-10-09T16:30:00Z",
+        "type": "reply",
+        "summary": "Manager confirmed a meter estimate error and issued a $180 credit."
+      }
+    ],
+    "recovered": {
+      "cents": 18000,
+      "currency": "USD"
+    }
+  },
+  {
+    "id": "inq-2026-12-rent",
+    "findingIds": ["f-2026-12-rent-mismatch"],
+    "status": "awaiting_response",
+    "to": "manager@demo-property.example",
+    "subject": "Clarification regarding December rent charges",
+    "events": [
+      {
+        "at": "2026-12-07T15:00:00Z",
+        "type": "drafted",
+        "summary": "Inquiry drafted about the $100 rent difference."
+      },
+      {
+        "at": "2026-12-07T15:05:00Z",
+        "type": "approved",
+        "summary": "Renter approved the inquiry."
+      },
+      {
+        "at": "2026-12-07T15:06:00Z",
+        "type": "sent",
+        "summary": "Sent to the property manager."
+      }
+    ]
+  },
+  {
+    "id": "inq-2026-12-late-fee",
+    "findingIds": ["f-2026-12-late-fee-on-time"],
+    "status": "under_review",
+    "to": "manager@demo-property.example",
+    "subject": "Question about the December late fee",
+    "events": [
+      {
+        "at": "2026-12-07T15:20:00Z",
+        "type": "drafted",
+        "summary": "Inquiry drafted about the $50 late fee."
+      },
+      {
+        "at": "2026-12-07T15:22:00Z",
+        "type": "sent",
+        "summary": "Sent to the property manager."
+      },
+      {
+        "at": "2026-12-09T10:00:00Z",
+        "type": "reply",
+        "summary": "Manager is reviewing the payment timestamp."
+      },
+      {
+        "at": "2026-12-09T10:05:00Z",
+        "type": "status_change",
+        "summary": "Status changed to under review."
+      }
+    ]
+  }
+]

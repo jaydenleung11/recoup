@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "mcp__bilt__make_reservation",
+      "mcp__bilt__cancel_dining_reservation",
+      "mcp__bilt__book_fitness_class",
+      "mcp__bilt__cancel_fitness_classes_booking",
+      "mcp__bilt__freeze_bilt_card",
+      "mcp__bilt__unfreeze_bilt_card",
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.*.local)",
+      "Read(./.env.development)",
+      "Read(./.env.production)",
+      "Read(./.env.test)",
+      "Read(./.local/**)"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "f-2026-12-rent-mismatch": "Your lease (Section 3.1) sets base rent at $2,500 through December 2026. Your December invoice charges $2,600, which is $100 more. Review any amendments before contacting management.",
+  "f-2026-12-duplicate-charge": "Your lease (Section 4.2) includes one $50 monthly amenity fee. The December invoice lists the Amenity fee twice, adding an extra $50.",
+  "f-2026-12-late-fee-on-time": "Rent was due on 2026-12-01 with a 4-day grace period. Autopay paid on 2026-12-01, yet a $50 late fee was posted on 2026-12-06.",
+  "f-2026-12-unexplained-fee": "The December invoice includes a $45 Administrative fee that does not match any fee in your lease. It may be valid under an amendment, so it is worth asking for clarification.",
+  "f-2026-12-utility-anomaly": "Your water charge averaged $100 from September to November. December's water charge is $280, which is $180 above that average. This is flagged for review only; a usage change could explain it."
+}

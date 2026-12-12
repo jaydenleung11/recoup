@@ -1,0 +1,154 @@
+{
+  "status": "issues",
+  "source": "fixture",
+  "generatedAt": "2026-12-11T12:00:00Z",
+  "findings": [
+    {
+      "id": "f-2026-12-missing-concession",
+      "kind": "missing_concession",
+      "period": "2026-12",
+      "recoverable": {
+        "cents": 30000,
+        "currency": "USD"
+      },
+      "confidence": "high",
+      "rule": "missing_concession.v1",
+      "title": "December invoice is missing the $300 lease concession",
+      "evidence": [
+        {
+          "label": "Lease concession",
+          "leaseRef": {
+            "provenance": "fixture",
+            "doc": "demo-concession-lease.pdf",
+            "section": "Section 3.4",
+            "page": 2,
+            "excerpt": "Landlord grants a $300 monthly rent concession from November 2026 through December 2026."
+          },
+          "expected": {
+            "cents": 30000,
+            "currency": "USD"
+          },
+          "note": "Lease Section 3.4 grants a $300 monthly concession through 2026-12-31."
+        },
+        {
+          "label": "December invoice",
+          "invoiceId": "inv-c-2026-12",
+          "expected": {
+            "cents": 220000,
+            "currency": "USD"
+          },
+          "actual": {
+            "cents": 250000,
+            "currency": "USD"
+          },
+          "note": "No concession credit line appears on the December invoice."
+        }
+      ],
+      "status": "open"
+    }
+  ],
+  "months": [
+    {
+      "period": "2026-11",
+      "rent": {
+        "cents": 250000,
+        "currency": "USD"
+      },
+      "fees": {
+        "cents": 0,
+        "currency": "USD"
+      },
+      "utilities": {
+        "cents": 0,
+        "currency": "USD"
+      },
+      "concessions": {
+        "cents": 30000,
+        "currency": "USD"
+      },
+      "expected": {
+        "cents": 220000,
+        "currency": "USD"
+      },
+      "actual": {
+        "cents": 220000,
+        "currency": "USD"
+      },
+      "discrepancy": {
+        "cents": 0,
+        "currency": "USD"
+      }
+    },
+    {
+      "period": "2026-12",
+      "rent": {
+        "cents": 250000,
+        "currency": "USD"
+      },
+      "fees": {
+        "cents": 0,
+        "currency": "USD"
+      },
+      "utilities": {
+        "cents": 0,
+        "currency": "USD"
+      },
+      "concessions": {
+        "cents": 30000,
+        "currency": "USD"
+      },
+      "expected": {
+        "cents": 220000,
+        "currency": "USD"
+      },
+      "actual": {
+        "cents": 250000,
+        "currency": "USD"
+      },
+      "discrepancy": {
+        "cents": 30000,
+        "currency": "USD"
+      }
+    }
+  ],
+  "totalPotential": {
+    "cents": 30000,
+    "currency": "USD"
+  },
+  "confirmedSavings": {
+    "cents": 0,
+    "currency": "USD"
+  },
+  "checked": [
+    {
+      "rule": "rent_mismatch.v1",
+      "label": "Rent matches the lease",
+      "passed": true
+    },
+    {
+      "rule": "duplicate_charge.v1",
+      "label": "No duplicate charges",
+      "passed": true
+    },
+    {
+      "rule": "late_fee_on_time.v1",
+      "label": "No late fees on on-time payments",
+      "passed": true
+    },
+    {
+      "rule": "unexplained_fee.v1",
+      "label": "Every fee is documented in the lease",
+      "passed": true
+    },
+    {
+      "rule": "missing_concession.v1",
+      "label": "Lease concessions are applied",
+      "passed": false
+    },
+    {
+      "rule": "utility_anomaly.v1",
+      "label": "Utilities within normal range",
+      "passed": true
+    }
+  ]
+}

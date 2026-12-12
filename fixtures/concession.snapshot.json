@@ -1,0 +1,134 @@
+{
+  "source": "fixture",
+  "fetchedAt": "2026-12-11T12:00:00Z",
+  "lease": {
+    "id": "lease-concession-001",
+    "startDate": "2026-11-01",
+    "endDate": "2027-10-31",
+    "monthlyRent": {
+      "cents": 250000,
+      "currency": "USD"
+    },
+    "rentSource": {
+      "provenance": "fixture",
+      "doc": "demo-concession-lease.pdf",
+      "section": "Section 3.1",
+      "page": 2,
+      "excerpt": "Monthly base rent shall be $2,500."
+    },
+    "fees": [],
+    "concessions": [
+      {
+        "id": "conc-001",
+        "description": "Move-in rent concession",
+        "amount": {
+          "cents": 30000,
+          "currency": "USD"
+        },
+        "startDate": "2026-11-01",
+        "endDate": "2026-12-31",
+        "source": {
+          "provenance": "fixture",
+          "doc": "demo-concession-lease.pdf",
+          "section": "Section 3.4",
+          "page": 2,
+          "excerpt": "Landlord grants a $300 monthly rent concession from November 2026 through December 2026."
+        }
+      }
+    ],
+    "lateFee": {
+      "amount": {
+        "cents": 5000,
+        "currency": "USD"
+      },
+      "dueDay": 1,
+      "graceDays": 4
+    },
+    "managerEmail": "manager@demo-property.example",
+    "provenance": "fixture"
+  },
+  "autopayEnabled": true,
+  "payments": [
+    {
+      "id": "pay-c-2026-11",
+      "amount": {
+        "cents": 220000,
+        "currency": "USD"
+      },
+      "dueDate": "2026-11-01",
+      "paidAt": "2026-11-01T09:00:00Z",
+      "method": "autopay"
+    },
+    {
+      "id": "pay-c-2026-12",
+      "amount": {
+        "cents": 250000,
+        "currency": "USD"
+      },
+      "dueDate": "2026-12-01",
+      "paidAt": "2026-12-01T09:00:00Z",
+      "method": "autopay"
+    }
+  ],
+  "invoices": [
+    {
+      "id": "inv-c-2026-11",
+      "period": "2026-11",
+      "postedAt": "2026-10-25T12:00:00Z",
+      "dueDate": "2026-11-01",
+      "total": {
+        "cents": 220000,
+        "currency": "USD"
+      },
+      "lines": [
+        {
+          "id": "inv-c-2026-11-rent",
+          "description": "Base rent",
+          "amount": {
+            "cents": 250000,
+            "currency": "USD"
+          },
+          "category": "rent"
+        },
+        {
+          "id": "inv-c-2026-11-conc",
+          "description": "Rent concession credit",
+          "amount": {
+            "cents": -30000,
+            "currency": "USD"
+          },
+          "category": "concession"
+        }
+      ],
+      "source": {
+        "provenance": "fixture",
+        "doc": "demo-concession-invoice-2026-11.pdf"
+      }
+    },
+    {
+      "id": "inv-c-2026-12",
+      "period": "2026-12",
+      "postedAt": "2026-11-25T12:00:00Z",
+      "dueDate": "2026-12-01",
+      "total": {
+        "cents": 250000,
+        "currency": "USD"
+      },
+      "lines": [
+        {
+          "id": "inv-c-2026-12-rent",
+          "description": "Base rent",
+          "amount": {
+            "cents": 250000,
+            "currency": "USD"
+          },
+          "category": "rent"
+        }
+      ],
+      "source": {
+        "provenance": "fixture",
+        "doc": "demo-concession-invoice-2026-12.pdf"
+      }
+    }
+  ]
+}

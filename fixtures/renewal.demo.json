@@ -1,0 +1,198 @@
+{
+  "current": {
+    "id": "lease-demo-001",
+    "startDate": "2026-01-01",
+    "endDate": "2026-12-31",
+    "monthlyRent": {
+      "cents": 250000,
+      "currency": "USD"
+    },
+    "rentSource": {
+      "provenance": "fixture",
+      "doc": "demo-lease.pdf",
+      "section": "Section 3.1",
+      "page": 2,
+      "excerpt": "Monthly base rent shall be $2,500 through December 2026."
+    },
+    "fees": [
+      {
+        "id": "fee-amenity",
+        "description": "Amenity fee",
+        "amount": {
+          "cents": 5000,
+          "currency": "USD"
+        },
+        "source": {
+          "provenance": "fixture",
+          "doc": "demo-lease.pdf",
+          "section": "Section 4.2",
+          "page": 3,
+          "excerpt": "Tenant shall pay a monthly amenity fee of $50."
+        }
+      },
+      {
+        "id": "fee-pet",
+        "description": "Pet rent",
+        "amount": {
+          "cents": 2500,
+          "currency": "USD"
+        },
+        "source": {
+          "provenance": "fixture",
+          "doc": "demo-lease.pdf",
+          "section": "Section 4.3",
+          "page": 3,
+          "excerpt": "Pet rent of $25 per month applies for one approved pet."
+        }
+      }
+    ],
+    "concessions": [],
+    "lateFee": {
+      "amount": {
+        "cents": 5000,
+        "currency": "USD"
+      },
+      "dueDay": 1,
+      "graceDays": 4,
+      "source": {
+        "provenance": "fixture",
+        "doc": "demo-lease.pdf",
+        "section": "Section 5.1",
+        "page": 4,
+        "excerpt": "Rent is due on the 1st. A $50 late fee applies if rent is not received within 4 days of the due date."
+      }
+    },
+    "managerEmail": "manager@demo-property.example",
+    "provenance": "fixture"
+  },
+  "proposed": {
+    "id": "lease-demo-002-proposed",
+    "startDate": "2027-01-01",
+    "endDate": "2027-12-31",
+    "monthlyRent": {
+      "cents": 270000,
+      "currency": "USD"
+    },
+    "rentSource": {
+      "provenance": "fixture",
+      "doc": "demo-renewal-offer.pdf",
+      "section": "Section 3.1",
+      "page": 2,
+      "excerpt": "Monthly base rent shall be $2,700 from January 2027."
+    },
+    "fees": [
+      {
+        "id": "fee-amenity",
+        "description": "Amenity fee",
+        "amount": {
+          "cents": 7500,
+          "currency": "USD"
+        },
+        "source": {
+          "provenance": "fixture",
+          "doc": "demo-renewal-offer.pdf",
+          "section": "Section 4.2",
+          "page": 3,
+          "excerpt": "Tenant shall pay a monthly amenity fee of $75."
+        }
+      },
+      {
+        "id": "fee-pet",
+        "description": "Pet rent",
+        "amount": {
+          "cents": 2500,
+          "currency": "USD"
+        }
+      }
+    ],
+    "concessions": [],
+    "lateFee": {
+      "amount": {
+        "cents": 5000,
+        "currency": "USD"
+      },
+      "dueDay": 1,
+      "graceDays": 4,
+      "source": {
+        "provenance": "fixture",
+        "doc": "demo-lease.pdf",
+        "section": "Section 5.1",
+        "page": 4,
+        "excerpt": "Rent is due on the 1st. A $50 late fee applies if rent is not received within 4 days of the due date."
+      }
+    },
+    "managerEmail": "manager@demo-property.example",
+    "provenance": "fixture"
+  },
+  "expected": {
+    "rows": [
+      {
+        "term": "Base rent",
+        "current": {
+          "cents": 250000,
+          "currency": "USD"
+        },
+        "proposed": {
+          "cents": 270000,
+          "currency": "USD"
+        },
+        "delta": {
+          "cents": 20000,
+          "currency": "USD"
+        }
+      },
+      {
+        "term": "Amenity fee",
+        "current": {
+          "cents": 5000,
+          "currency": "USD"
+        },
+        "proposed": {
+          "cents": 7500,
+          "currency": "USD"
+        },
+        "delta": {
+          "cents": 2500,
+          "currency": "USD"
+        }
+      },
+      {
+        "term": "Pet rent",
+        "current": {
+          "cents": 2500,
+          "currency": "USD"
+        },
+        "proposed": {
+          "cents": 2500,
+          "currency": "USD"
+        },
+        "delta": {
+          "cents": 0,
+          "currency": "USD"
+        }
+      }
+    ],
+    "currentMonthlyTotal": {
+      "cents": 257500,
+      "currency": "USD"
+    },
+    "proposedMonthlyTotal": {
+      "cents": 280000,
+      "currency": "USD"
+    },
+    "annualImpact": {
+      "cents": 270000,
+      "currency": "USD"
+    },
+    "changedClauses": [
+      {
+        "section": "Section 3.1",
+        "summary": "Base rent rises from $2,500 to $2,700."
+      },
+      {
+        "section": "Section 4.2",
+        "summary": "Amenity fee rises from $50 to $75."
+      }
+    ]
+  }
+}

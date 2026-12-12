@@ -1,0 +1,141 @@
+{
+  "source": "fixture",
+  "fetchedAt": "2026-12-11T12:00:00Z",
+  "query": {
+    "neighborhood": "Demo Neighborhood",
+    "beds": 1,
+    "sqft": 700
+  },
+  "comps": [
+    {
+      "id": "comp-1",
+      "title": "Demo Listing 1: 1 bed",
+      "url": "https://listings.example/demo-1",
+      "neighborhood": "Demo Neighborhood",
+      "beds": 1,
+      "baths": 1,
+      "sqft": 650,
+      "askingRent": {
+        "cents": 219000,
+        "currency": "USD"
+      },
+      "amenities": ["Dishwasher"],
+      "propertyType": "Apartment",
+      "listedAt": "2026-12-01"
+    },
+    {
+      "id": "comp-2",
+      "title": "Demo Listing 2: 1 bed",
+      "url": "https://listings.example/demo-2",
+      "neighborhood": "Demo Neighborhood",
+      "beds": 1,
+      "baths": 1,
+      "sqft": 665,
+      "askingRent": {
+        "cents": 225000,
+        "currency": "USD"
+      },
+      "amenities": ["Laundry in building"],
+      "propertyType": "Apartment",
+      "listedAt": "2026-12-01"
+    },
+    {
+      "id": "comp-3",
+      "title": "Demo Listing 3: 1 bed",
+      "url": "https://listings.example/demo-3",
+      "neighborhood": "Demo Neighborhood",
+      "beds": 1,
+      "baths": 1,
+      "sqft": 680,
+      "askingRent": {
+        "cents": 230000,
+        "currency": "USD"
+      },
+      "amenities": ["Dishwasher"],
+      "propertyType": "Apartment",
+      "listedAt": "2026-12-01"
+    },
+    {
+      "id": "comp-4",
+      "title": "Demo Listing 4: 1 bed",
+      "url": "https://listings.example/demo-4",
+      "neighborhood": "Demo Neighborhood",
+      "beds": 1,
+      "baths": 1,
+      "sqft": 695,
+      "askingRent": {
+        "cents": 235000,
+        "currency": "USD"
+      },
+      "amenities": ["Laundry in building"],
+      "propertyType": "Apartment",
+      "listedAt": "2026-12-01"
+    },
+    {
+      "id": "comp-5",
+      "title": "Demo Listing 5: 1 bed",
+      "url": "https://listings.example/demo-5",
+      "neighborhood": "Demo Neighborhood",
+      "beds": 1,
+      "baths": 1,
+      "sqft": 710,
+      "askingRent": {
+        "cents": 240000,
+        "currency": "USD"
+      },
+      "amenities": ["Dishwasher"],
+      "propertyType": "Apartment",
+      "listedAt": "2026-12-01"
+    },
+    {
+      "id": "comp-6",
+      "title": "Demo Listing 6: 1 bed",
+      "url": "https://listings.example/demo-6",
+      "neighborhood": "Demo Neighborhood",
+      "beds": 1,
+      "baths": 1,
+      "sqft": 725,
+      "askingRent": {
+        "cents": 245000,
+        "currency": "USD"
+      },
+      "amenities": ["Laundry in building"],
+      "propertyType": "Apartment",
+      "listedAt": "2026-12-01"
+    },
+    {
+      "id": "comp-7",
+      "title": "Demo Listing 7: 1 bed",
+      "url": "https://listings.example/demo-7",
+      "neighborhood": "Demo Neighborhood",
+      "beds": 1,
+      "baths": 1,
+      "sqft": 740,
+      "askingRent": {
+        "cents": 252500,
+        "currency": "USD"
+      },
+      "amenities": ["Dishwasher"],
+      "propertyType": "Apartment",
+      "listedAt": "2026-12-01"
+    }
+  ],
+  "currentRent": {
+    "cents": 250000,
+    "currency": "USD"
+  },
+  "medianAsking": {
+    "cents": 235000,
+    "currency": "USD"
+  },
+  "proposedRenewalRent": {
+    "cents": 270000,
+    "currency": "USD"
+  },
+  "premiumVsMedianPct": 14.9,
+  "annualizedDifference": {
+    "cents": 420000,
+    "currency": "USD"
+  },
+  "caveat": "Above-market rent is not a billing error."
+}
