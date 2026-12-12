@@ -1,6 +1,6 @@
 // N6: scheduled jobs prepare drafts and records, and never send.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { InboundMessage, InquiryThread } from "../../lib/contracts";
+import type { InboundMessage, InquiryDraft, InquiryThread } from "../../lib/contracts";
 import { getStore, resetStoreForTests } from "../../lib/store";
 
 const mailer = vi.hoisted(() => ({
@@ -22,7 +22,7 @@ const SENT_AT = "2026-12-01T00:00:00.000Z";
 const later = new Date("2026-12-01T00:05:00.000Z");
 const message = (id: string): InboundMessage => ({ id, threadId: "g1", from: "x", at: SENT_AT, snippet: "" });
 
-async function seed(over: Partial<InquiryThread> = {}) {
+async function seed(over: Partial<InquiryThread> = {}, scope = "") {
   const thread: InquiryThread = {
     id: "inq-1",
     findingIds: ["f1"],
@@ -33,11 +33,18 @@ async function seed(over: Partial<InquiryThread> = {}) {
     events: [{ at: SENT_AT, type: "sent", summary: "Sent." }],
     ...over,
   };
-  await getStore().set(`thread/${thread.id}`, thread);
+  await getStore().set(key("thread", thread.id, scope), thread);
 }
+
+const key = (kind: string, id: string, scope: string) => (scope ? `${kind}/${scope}/${id}` : `${kind}/${id}`);
+const approve = (sentAt: string, scope = "", id = "inq-1") =>
+  getStore().set(key("approval", id, scope), { hash: "h", at: SENT_AT, to: DEMO, subject: "s", sentAt });
+const sentEvent = (at: string): InquiryThread["events"] => [{ at, type: "sent", summary: "Sent." }];
+const types = async (k: string) => (await getStore().get<InquiryThread>(k))?.events.map((e) => e.type);
 
 beforeEach(() => {
   vi.stubEnv("RECOUP_STORE", "memory");
+  vi.stubEnv("DATA_SOURCE", "fixture");
   vi.stubEnv("DEMO_RECIPIENT", DEMO);
   vi.stubEnv("ALLOW_REAL_RECIPIENTS", "false");
   vi.stubEnv("FOLLOWUP_MINUTES", "2");
@@ -78,6 +85,91 @@ describe("runFollowups", () => {
     mailer.readThread.mockRejectedValue(new Error("boom"));
     vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await runFollowups(later)).toEqual({ drafted: [] });
+  });
+
+  it.each(["issues", "clean"])("keeps the draft and the followup event in the parent's %s scope", async (scope) => {
+    await seed({}, scope);
+    expect(await runFollowups(later)).toEqual({ drafted: ["inq-1-f1"] });
+    expect(await runFollowups(later)).toEqual({ drafted: [] });
+    expect(await getStore().list("draft/")).toEqual([`draft/${scope}/inq-1-f1`]);
+    expect(await getStore().list("thread/")).toEqual([`thread/${scope}/inq-1`]);
+    expect(await types(`thread/${scope}/inq-1`)).toEqual(["sent", "followup"]);
+  });
+
+  it("follows up the same id separately in each scope", async () => {
+    await seed({ findingIds: ["from-issues"] }, "issues");
+    await seed({ findingIds: ["from-clean"] }, "clean");
+    expect(await runFollowups(later)).toEqual({ drafted: ["inq-1-f1", "inq-1-f1"] });
+    for (const scope of ["issues", "clean"]) {
+      const draft = await getStore().get<InquiryDraft>(`draft/${scope}/inq-1-f1`);
+      expect(draft?.findingIds).toEqual([`from-${scope}`]);
+      expect(await types(`thread/${scope}/inq-1`)).toEqual(["sent", "followup"]);
+    }
+    expect(await getStore().list("thread/")).toEqual(["thread/clean/inq-1", "thread/issues/inq-1"]);
+  });
+
+  it("uses the plain keys when DATA_SOURCE=live", async () => {
+    vi.stubEnv("DATA_SOURCE", "live");
+    await seed();
+    expect(await runFollowups(later)).toEqual({ drafted: ["inq-1-f1"] });
+    expect(await getStore().list("draft/")).toEqual(["draft/inq-1-f1"]);
+    expect(await getStore().list("thread/")).toEqual(["thread/inq-1"]);
+    expect(await types("thread/inq-1")).toEqual(["sent", "followup"]);
+  });
+
+  const layouts = [
+    { source: "fixture", scope: "" },
+    { source: "fixture", scope: "issues" },
+    { source: "fixture", scope: "clean" },
+    { source: "live", scope: "" },
+  ];
+  const recent = "2026-12-01T00:04:00.000Z";
+
+  it.each(layouts)("prefers a recent approval.sentAt over an old sent event ($source '$scope')", async ({ source, scope }) => {
+    vi.stubEnv("DATA_SOURCE", source);
+    await seed({}, scope);
+    await approve(recent, scope);
+    expect(await runFollowups(later)).toEqual({ drafted: [] });
+  });
+
+  it.each(layouts)("prefers an old approval.sentAt over a recent sent event ($source '$scope')", async ({ source, scope }) => {
+    vi.stubEnv("DATA_SOURCE", source);
+    await seed({ events: sentEvent(recent) }, scope);
+    await approve(SENT_AT, scope);
+    expect(await runFollowups(later)).toEqual({ drafted: ["inq-1-f1"] });
+  });
+
+  it.each([
+    { where: "approval.sentAt", events: sentEvent(recent), sentAt: "not-a-date" },
+    { where: "the sent event", events: sentEvent("not-a-date"), sentAt: undefined },
+  ])("never treats an unparseable time in $where as due, and carries on", async ({ events, sentAt }) => {
+    await seed({ id: "a-bad", events });
+    if (sentAt) await approve(sentAt, "", "a-bad");
+    await seed({ id: "b-good" });
+    expect(await runFollowups(later)).toEqual({ drafted: ["b-good-f1"] });
+    expect(await getDraft("a-bad-f1")).toBeUndefined();
+    expect(await types("thread/a-bad")).toEqual(["sent"]);
+  });
+
+  it.each([undefined, "soon", "0", "-5"])("waits the default 3 days when FOLLOWUP_MINUTES is %s", async (value) => {
+    vi.stubEnv("FOLLOWUP_MINUTES", value);
+    await seed();
+    const due = Date.parse(SENT_AT) + 3 * 24 * 60 * 60_000;
+    expect(await runFollowups(new Date(due - 60_000))).toEqual({ drafted: [] });
+    expect(await runFollowups(new Date(due + 60_000))).toEqual({ drafted: ["inq-1-f1"] });
+  });
+
+  it("follows up a thread that is awaiting_response", async () => {
+    await seed({ status: "awaiting_response" });
+    expect(await runFollowups(later)).toEqual({ drafted: ["inq-1-f1"] });
+  });
+
+  it("keeps the thread's recipient when real recipients are allowed", async () => {
+    vi.stubEnv("ALLOW_REAL_RECIPIENTS", "true");
+    await seed();
+    await runFollowups(later);
+    expect((await getDraft("inq-1-f1"))?.to).toBe("manager@example.com");
+    expect(mailer.send).not.toHaveBeenCalled();
   });
 });
 
