@@ -14,16 +14,13 @@ export const metadata: Metadata = {
   description: "Paying rent is automated. Checking it should be too.",
 };
 
-// DEMO DATA banner shows unless DATA_SOURCE is live/upload.
-const demo = process.env.DATA_SOURCE !== "live" && process.env.DATA_SOURCE !== "upload";
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <TooltipProvider>
           <Suspense fallback={null}>
-            <AppShell demo={demo}>{children}</AppShell>
+            <AppShell>{children}</AppShell>
           </Suspense>
           <Toaster />
         </TooltipProvider>

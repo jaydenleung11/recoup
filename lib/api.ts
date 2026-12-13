@@ -17,6 +17,16 @@ import type {
 
 export type Fixture = "issues" | "clean" | undefined;
 
+/** An extraction job as the server reports it (see /api/documents/[id]). */
+type ExtractionJob = {
+  id: string;
+  status: "processing" | "done" | "failed";
+  document?: ExtractedDocument;
+  error?: string;
+};
+const EXTRACT_POLL_MS = 1200;
+const EXTRACT_POLL_MAX_MS = 90_000;
+
 export class ApiClientError extends Error {
   constructor(
     public readonly status: number,
@@ -63,11 +73,31 @@ export const api = {
     request<InquiryThread>(`/api/inquiries/${encodeURIComponent(id)}/status`, f, jsonInit("PATCH", update)),
   market: (f?: Fixture) => request<MarketReport>("/api/market", f),
   renewal: (f?: Fixture) => request<RenewalComparison>("/api/renewal", f),
-  extractDocument: (file: File, kind: DocKind, f?: Fixture) => {
+  extractDocument: async (file: File, kind: DocKind, f?: Fixture): Promise<ExtractedDocument> => {
     const form = new FormData();
     form.set("kind", kind);
     form.set("file", file);
-    return request<ExtractedDocument>("/api/documents/extract", f, { method: "POST", body: form });
+    // The server answers with a job (202) that is read back from /api/documents/<id>. A server that returns the
+    // document itself (an older platform) is accepted too.
+    const first = await request<ExtractedDocument | ExtractionJob>("/api/documents/extract", f, {
+      method: "POST",
+      body: form,
+    });
+    if (!("status" in first)) return first;
+    let job: ExtractionJob = first;
+    const deadline = Date.now() + EXTRACT_POLL_MAX_MS;
+    for (;;) {
+      if (job.status === "failed") {
+        const reason = job.error?.replace(/^[a-z_]+:\s*/, "").trim();
+        throw new ApiClientError(422, "extraction_failed", reason || "We couldn't read that file.");
+      }
+      if (job.status === "done" && job.document) return job.document;
+      if (Date.now() > deadline) {
+        throw new ApiClientError(504, "extraction_timeout", "Reading is taking longer than expected. Try again.");
+      }
+      if (job.status === "processing") await new Promise((r) => setTimeout(r, EXTRACT_POLL_MS));
+      job = await request<ExtractionJob>(`/api/documents/${encodeURIComponent(job.id)}`, f);
+    }
   },
   entitlement: (f?: Fixture) => request<Entitlement>("/api/entitlement", f),
   checkout: (f?: Fixture) => request<CheckoutResponse>("/api/billing/checkout", f, { method: "POST" }),
