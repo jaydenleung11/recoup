@@ -120,9 +120,10 @@ export async function getExtraction(id: string): Promise<ExtractionJob | undefin
 }
 
 /** Ask the Netlify background function to run the job. It answers 202 at once, so awaiting this is cheap. Best effort. */
-export async function triggerBackgroundExtraction(id: string): Promise<void> {
-  const base = process.env.URL; // set by Netlify; absent locally and in tests
-  if (!base) return;
+/** `origin` is the request's own origin: on a deploy preview process.env.URL is PRODUCTION's url, not this deploy's. */
+export async function triggerBackgroundExtraction(id: string, origin?: string): Promise<void> {
+  if (!process.env.URL) return; // set by Netlify; absent locally and in tests
+  const base = origin ?? process.env.URL;
   try {
     await fetch(`${base}/api/background/extract`, {
       method: "POST",

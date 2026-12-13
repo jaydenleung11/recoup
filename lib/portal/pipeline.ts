@@ -6,7 +6,7 @@ import { runAudit } from "../detect";
 import { HttpError, isFixtureMode } from "../errors";
 import { draftInquiry } from "../explain";
 import type { FixtureMode } from "../fixtures";
-import { getSnapshotFor } from "../http";
+import { getSnapshotFor } from "../platform/snapshot";
 import { isOpenThread, listThreads, saveDraft, scopeOf } from "../platform/inquiries";
 import { createUpload, runExtraction } from "../platform/uploads";
 import { PortalError } from "./errors";

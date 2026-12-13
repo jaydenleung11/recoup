@@ -1,6 +1,6 @@
 // lib/portal/nudge.ts (Lane 2, portal-fetch). "Your invoice is due": an in-app nudge record, portal-nudge/<YYYY-MM>.
 // Email is OFF unless PORTAL_NUDGE_EMAIL === "true", and even then it goes only to DEMO_RECIPIENT.
-import { getSnapshotFor } from "../http";
+import { getSnapshotFor } from "../platform/snapshot";
 import { getMailer } from "../platform/mailer";
 import { getStore } from "../store";
 

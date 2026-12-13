@@ -3,7 +3,7 @@
 // MOCK PORTAL ONLY: an explicit portalUrl must be the demo portal on this deployment; the run always opens its login page.
 import { z } from "zod";
 import { apiError, handle, readJson } from "@/lib/http";
-import { assertAllowedPortalUrl } from "@/lib/portal/allowlist";
+import { allowedPortalHost, assertAllowedPortalUrl } from "@/lib/portal/allowlist";
 import { PortalError } from "@/lib/portal/errors";
 import { activeJob, createJob } from "@/lib/portal/job";
 
@@ -11,9 +11,10 @@ const StartSchema = z.object({ portalUrl: z.string().max(2048).optional() }).str
 
 export const POST = handle(async (req: Request) => {
   const { portalUrl } = await readJson(req, StartSchema);
+  const self = new URL(req.url); // this deployment: on a deploy preview process.env.URL is PRODUCTION's url
   if (portalUrl !== undefined) {
     try {
-      assertAllowedPortalUrl(portalUrl);
+      assertAllowedPortalUrl(portalUrl, allowedPortalHost(self.host));
     } catch (err) {
       if (err instanceof PortalError) return apiError(400, err.code, "Only the demo portal is supported");
       throw err;
@@ -25,11 +26,11 @@ export const POST = handle(async (req: Request) => {
   if (await activeJob()) return apiError(409, "portal_job_active", "A portal fetch is already running");
 
   const job = await createJob();
-  const base = process.env.URL; // set by Netlify; absent locally and in tests
-  if (base) {
+  // process.env.URL is set on Netlify (absent locally and in tests). Trigger THIS deployment's function, not URL's.
+  if (process.env.URL) {
     try {
       // Background functions answer 202 at once; the short timeout keeps start well under a second regardless.
-      await fetch(`${base}/api/background/portal-fetch`, {
+      await fetch(`${self.origin}/api/background/portal-fetch`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ jobId: job.id }),

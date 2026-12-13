@@ -13,7 +13,8 @@ export default async function portalFetchBackground(req: Request): Promise<void>
     console.warn("[portal-fetch] ignored an invalid request");
     return;
   }
-  await runPortalJob(body.data.jobId); // a job runs once: a second trigger for the same job does nothing
+  // The host this request reached is this deployment (on a preview, process.env.URL is production).
+  await runPortalJob(body.data.jobId, { host: new URL(req.url).host }); // a job runs once: a second trigger for the same job does nothing
 }
 
 export const config: Config = { background: true, path: "/api/background/portal-fetch" };

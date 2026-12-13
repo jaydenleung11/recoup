@@ -16,6 +16,6 @@ export const POST = handle(async (req: Request) => {
     // Fixture extraction is instant and offline, so finish it inline.
     return ok(ExtractionJobSchema, await runExtraction(job.id).then((j) => ({ id: j.id, status: j.status })), { status: 202 });
   }
-  await triggerBackgroundExtraction(job.id);
+  await triggerBackgroundExtraction(job.id, new URL(req.url).origin);
   return ok(ExtractionJobSchema, { id: job.id, status: "processing" }, { status: 202 });
 });
