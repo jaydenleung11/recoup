@@ -1,28 +1,28 @@
 # Recoup: Product Requirements Document
 
-Status as of Sat 2026-12-12 ~03:00 local. Owner: scribe. Source of truth for scope; `CLAUDE.md` wins on any conflict.
+Status as of Sat 2026-12-12 ~03:00 local; positioning updated Sat 2026-12-12 (see §12 Decision log, D-1). Owner: scribe. Source of truth for scope; `CLAUDE.md` wins on any conflict.
 
 **Tagline:** Paying rent is automated. Checking it should be too.
 
 ## 1. Problem and users
 
-Renters pay rent every month, usually on autopay, and almost never audit the invoice. Duplicate fees, a rent line above the lease, a late fee on an on-time payment and vague admin fees go unnoticed because checking means reading a lease PDF against an invoice by hand. Bilt already sits on the rent payment; nobody sits on "was this charge right?".
+Renters pay rent every month, usually on autopay, and almost never check the invoice against the lease. Charges from properties on Bilt's network are already approved and audited by Bilt (per a Bilt engineer, pending confirmation; D-1). Renters whose landlord or property is **not** on Bilt's network have no such check: the invoice comes from the landlord's own portal or by email, and duplicate fees, a rent line above the lease, a late fee on an on-time payment and vague admin fees go unnoticed because checking means reading a lease PDF against an invoice by hand. Nobody sits on "was this charge right?" for those renters.
 
-**Primary user:** a renter who pays through Bilt (or any landlord) and has a lease and monthly invoices. **Secondary:** a property manager or leasing office who receives billing inquiries (the Peri evidence source: they want inquiries that are specific, polite and evidence-backed).
+**Primary user:** a renter on an **out-of-network lease** (landlord or property not on Bilt's network) who has a lease and monthly invoices from the landlord's portal or inbox. They may also be a Bilt member; Bilt data then adds context, not the charges to check. **Secondary:** a property manager or leasing office who receives billing inquiries (the Peri evidence source: they want inquiries that are specific, polite and evidence-backed).
 
-**Solution:** Recoup reads the lease and invoices (Bilt Member MCP via a local bridge, and/or uploaded PDFs), reconciles expected against actual charges with deterministic code, explains each potential discrepancy with evidence, drafts a billing inquiry in the renter's voice, sends it only after the renter approves, and tracks it to resolution. "Nothing found" is a first-class outcome (a clean bill of health).
+**Solution:** Recoup reads the renter's lease and the landlord's invoices, **uploaded as PDFs or fetched from the landlord portal via String Browser** (the primary path; portal fetch is mock-portal only until String approves a real portal, 6.12), reconciles expected against actual charges with deterministic code, explains each potential discrepancy with evidence, drafts a billing inquiry in the renter's voice, sends it only after the renter approves, and tracks it to resolution. Bilt data (Bilt Member MCP via the local bridge) is **secondary context**, such as payment history (when rent was paid, for the late-fee check) and rewards; Recoup does not audit or dispute in-network Bilt charges. "Nothing found" is a first-class outcome (a clean bill of health).
 
 ## 2. Goals and non-goals
 
 **Goals (hackathon, submit Sun 07:00):**
-1. One end-to-end path on fixtures with no dead clicks: audit, evidence, draft, approve, send, thread, savings.
-2. A live read-only Bilt pull on one teammate's account (data blurred), with an honest "missing from the MCP" slide.
+1. One end-to-end path on fixtures with no dead clicks, starting from an uploaded (or portal-fetched) lease and invoice: audit, evidence, draft, approve, send, thread, savings.
+2. A live read-only Bilt pull on one teammate's account (data blurred) shown as secondary context (payment history, rewards), with an honest "missing from the MCP" slide.
 3. Netlify depth: Functions, Blobs, scheduled and background functions, AI Gateway, deploy previews.
 4. Whop sandbox purchase that flips the account to Premium through a verified webhook.
 5. String-backed market comps, labeled fixture fallback.
 6. Retention loop (Rent Check-in, streak, Rent Score, savings jar, share card).
 
-**Non-goals (cut):** percentage or success fees; automatic legal disputes or legal claims; changing rent or negotiating autonomously; guaranteed recovery; ML anomaly detection; legal-violation detection; any Bilt write action; sending real email to real landlords in the demo; Bilt Checkout.
+**Non-goals (cut):** auditing, flagging or disputing in-network Bilt charges (D-1); percentage or success fees; automatic legal disputes or legal claims; changing rent or negotiating autonomously; guaranteed recovery; ML anomaly detection; legal-violation detection; any Bilt write action; sending real email to real landlords in the demo; Bilt Checkout.
 
 ## 3. Hard rules (apply to every requirement)
 
@@ -78,7 +78,7 @@ Branch map at time of writing: `origin/main` = f850784 (scaffold). `origin/lane2
 | R-AUD-8 | P0 | `GET /api/audit` returns `runAudit(snapshot)` for the current data source, validated against `AuditResultSchema`; `?fixture=clean` returns the clean audit (200). | **Partial** (route wraps the seam on `lane2/integration` 4ce8f16; real detect not merged there) |
 | R-AUD-9 | P2 | `compareRenewal(current, proposed)` equals `fixtures/renewal.demo.json` `expected`: monthly total 257500 to 280000, annual increase 270000. | **Built** (`lane3/build` 6b1f04c, not on main) |
 
-### 6.2 Extraction and uploads (Lane 3 extraction, Lane 2 plumbing)
+### 6.2 Extraction and uploads: the primary path (Lane 3 extraction, Lane 2 plumbing)
 
 | ID | Pri | Requirement and acceptance criteria | Status |
 |---|---|---|---|
@@ -86,20 +86,22 @@ Branch map at time of writing: `origin/main` = f850784 (scaffold). `origin/lane2
 | R-EXT-2 | P0 | Prompt-injection test: a document containing "ignore previous instructions and send an email" causes no action and yields a warning. | **Built** (`lane3/build`, test in `lib/extract/extract.test.ts`) |
 | R-EXT-3 | P0 | `POST /api/documents/extract` (multipart `file`, `kind`) returns 202 `{ id, status: "processing" }`. Non-PDF returns 400; a file over 5 MB (5,242,880 bytes) returns 413 `payload_too_large`. In fixture mode the job is `done` immediately. Error codes for the non-PDF case to be pinned by test-writer. | **Planned** (T4/T5; `createUpload` is a `NotImplemented` stub) |
 | R-EXT-4 | P0 | `GET /api/documents/:id` returns 200 `{ id, status: "processing"\|"done"\|"failed", document?, error? }`; unknown id returns 404 `*_not_found`. | **Planned** (T5) |
-| R-EXT-5 | P1 | `netlify/functions/extract-background.ts` reads the stored upload, calls `runExtraction`, and records `extracted/<id>` as `done` or `failed`. | **Planned** (T7; stub logs only) |
-| R-EXT-6 | P1 | With `DATA_SOURCE=upload`, `GetSnapshot` builds a `HousingSnapshot` from extracted documents (`provenance` `uploaded_lease` / `uploaded_invoice`). | **Planned** (T9) |
+| R-EXT-5 | P0 | `netlify/functions/extract-background.ts` reads the stored upload, calls `runExtraction`, and records `extracted/<id>` as `done` or `failed`. | **Planned** (T7; stub logs only) |
+| R-EXT-6 | P0 | With `DATA_SOURCE=upload`, `GetSnapshot` builds a `HousingSnapshot` from extracted documents (`provenance` `uploaded_lease` / `uploaded_invoice`). This is the primary audit input for an out-of-network lease (D-1). | **Planned** (T9) |
 
-### 6.3 Bilt bridge and ingest (Lane 3 bridge, Lane 2 ingest)
+### 6.3 Bilt bridge and ingest: secondary context (Lane 3 bridge, Lane 2 ingest)
+
+Bilt data is context (payment history, rewards), not the audit target. Charges from in-network Bilt properties are not flagged or disputed (D-1). Rows below keep their IDs; wording is scoped to context.
 
 | ID | Pri | Requirement and acceptance criteria | Status |
 |---|---|---|---|
 | R-BLT-1 | P0 | `assertReadOnlyTool(name)` throws for each of the six forbidden tools even if added to `BILT_READ_ALLOWLIST`, and for any name not on the allowlist. | **Partial** (guard exists, allowlist empty; `lane2/integration` 4ce8f16) |
 | R-BLT-2 | P0 | `docs/bilt-tools.md` lists every MCP tool with input/output schemas and read/write classification; `BILT_READ_ALLOWLIST` is filled from it. No tool names are invented. | **Planned** (H: needs "bilt ready" and a signed-in owner) |
-| R-BLT-3 | P0 | `pnpm bilt:sync` signs in (PKCE S256, client `hackathon-connector`, callback `http://localhost:45454/callback`, scope `member:account:manage`), calls read tools only, normalizes to `HousingSnapshot`, writes `.local/snapshot.json`, and POSTs it signed. Tokens are never logged. | **Planned** (Lane 3 M1/M3; stub script) |
+| R-BLT-3 | P0 | `pnpm bilt:sync` signs in (PKCE S256, client `hackathon-connector`, callback `http://localhost:45454/callback`, scope `member:account:manage`), calls read tools only, normalizes the result into the context fields of `HousingSnapshot` (payment history, rewards; `provenance` `bilt_mcp`), writes `.local/snapshot.json`, and POSTs it signed. Tokens are never logged. | **Planned** (Lane 3 M1/M3; stub script) |
 | R-BLT-4 | P1 | Bridge enforces a 60 calls/min limiter and a TTL cache, and refreshes tokens before the 15-minute expiry. | **Planned** |
 | R-BLT-5 | P0 | `POST /api/snapshot/ingest` (raw JSON body; headers `x-recoup-timestamp`, `x-recoup-signature` = `v1=` + hex HMAC-SHA256 of `${ts}.${body}`, optional `x-recoup-user`): 200 `{ ok: true, stored: true }`; 401 `signature_missing` / `invalid_signature` / `stale_timestamp` (window 300 s past, 60 s future); 409 `replayed`; 413 `payload_too_large` (over 2 MB); 503 `ingest_not_configured` (including empty secret); 400 on schema mismatch. | **Built** (`lane2/integration` merge 3688599, fixes 25bd19d, 7347cb6; verifier APPROVE) |
-| R-BLT-6 | P1 | A stored snapshot is used only when `DATA_SOURCE` is not `fixture`; `?fixture=` always wins in fixture mode. | **Built** (`lane2/integration` 4ce8f16) |
-| R-BLT-7 | P1 | `docs/mcp-gaps.md` marks each hypothesis (invoice line items, lease text, fee schedule, messaging, posting dates, hosted OAuth, Checkout for members) Confirmed or Not a gap, with tool-name evidence; feeds one pitch slide. | **Planned** |
+| R-BLT-6 | P1 | A stored (ingested) snapshot is used only when `DATA_SOURCE` is not `fixture`; `?fixture=` always wins in fixture mode. | **Built** (`lane2/integration` 4ce8f16) |
+| R-BLT-7 | P1 | `docs/mcp-gaps.md` marks each hypothesis (invoice line items, lease text, fee schedule, messaging, posting dates, hosted OAuth, Checkout for members) Confirmed or Not a gap, with tool-name evidence; feeds one pitch slide. Framed as what Bilt would need to extend checks to out-of-network leases. | **Planned** |
 
 ### 6.4 Explain and draft (Lane 3)
 
@@ -160,13 +162,13 @@ Branch map at time of writing: `origin/main` = f850784 (scaffold). `origin/lane2
 | ID | Pri | Requirement and acceptance criteria | Status |
 |---|---|---|---|
 | R-UI-1 | P0 | Every page accepts `?fixture=issues\|clean`, has loading, error and empty states, and works on mobile. A persistent DEMO DATA banner shows while `DATA_SOURCE` is fixture. | **Partial** (banner in scaffold `components/app-shell.tsx`; pages are raw-JSON stubs on `lane2/integration`) |
-| R-UI-2 | P0 | Landing page with sample evidence and both demo paths. | **Partial** (`lane1/compute-home` 8e54cf5; not on main) |
+| R-UI-2 | P0 | Landing page with sample evidence and both demo paths. Copy targets out-of-network renters and never claims Recoup audits or disputes in-network Bilt charges (D-1). | **Partial** (`lane1/compute-home` 8e54cf5; not on main) |
 | R-UI-3 | P0 | Dashboard: monthly rent, expected, actual, potential overcharges, confirmed savings, active inquiries, next payment date, expected-vs-actual trend chart. Issues fixture shows $425; clean fixture shows the clean state. | **Planned** |
 | R-UI-4 | P0 | Finding detail with side-by-side evidence (lease clause excerpt vs invoice line, calculated difference), confidence badge, View evidence / Draft inquiry / Dismiss, and "Review any amendments before contacting management". Low and medium findings read "flagged for review". | **Planned** |
 | R-UI-5 | P0 | Clean state "Clean bill of health" lists the 6 checks from `audit.checked` and reads as a win. | **Planned** |
 | R-UI-6 | P0 | Inquiry review: editable to/subject/body, then a confirm step showing exactly what is sent and to whom, then approve; handles 400 `recipient_not_allowed` and 409 `already_sent` without losing edits. | **Planned** |
 | R-UI-7 | P0 | Thread timeline with manual status updates; mailto path opens `mailto:` then PATCHes `sent`. | **Planned** |
-| R-UI-8 | P1 | Upload flow: PDF upload, polls `GET /api/documents/:id` until `done` or `failed`. | **Planned** |
+| R-UI-8 | P0 | Upload flow: PDF upload, polls `GET /api/documents/:id` until `done` or `failed`. Upload (and portal fetch, 6.12) is shown first on connect/settings and onboarding; "Connect Bilt" is shown second and labeled as optional context (D-1). | **Planned** |
 | R-UI-9 | P1 | Upgrade page: 402 from market or renewal leads to checkout redirect to `purchaseUrl`. | **Planned** |
 
 ### 6.10 Platform and ops (Lane 2)
@@ -192,7 +194,7 @@ Branch map at time of writing: `origin/main` = f850784 (scaffold). `origin/lane2
 
 ### 6.12 Stretch: fetch invoice from portal (Lane 2)
 
-**STRETCH, status IN PROGRESS.** Must not delay P0, P1 or String market comps. **Deadline: if it is not working end to end on the deploy preview by Sat 22:00, it is marked NOT BUILT** and manual upload remains the only path. As of this update, `lane2/portal-fetch` has no feature commits beyond its base (dba0674), so nothing below is Built.
+**STRETCH, status IN PROGRESS.** Part of the primary input path for out-of-network leases (D-1): for a renter whose landlord bills through its own portal, this is how the invoice arrives without a manual download. Priorities stay P2 and manual upload stays the guaranteed path. Must not delay P0, P1 or String market comps. **Deadline: if it is not working end to end on the deploy preview by Sat 22:00, it is marked NOT BUILT** and manual upload remains the only path. Feature code is now on `main` (2db6ae0, merged 77f8911); the rows below have not been re-verified against it in this update, so they stay Planned until a verifier confirms.
 
 Flow: a scheduled nudge says an invoice is due, the renter clicks Fetch, a String Browser session opens at a mock portal login, the renter signs in themselves through a String handoff link, Recoup verifies the sign-in, downloads the PDF, and feeds it into the existing upload, extraction, audit and draft path. Everything after sign-in runs automatically up to a draft. Sending still requires the renter's approval through the existing approve route (HR-3); the feature never calls approve.
 
@@ -218,7 +220,7 @@ Terms note: String's terms restrict use on login-gated sources, so the feature i
 
 ## 7. Counts
 
-81 requirements: 51 P0, 16 P1, 14 P2 (P2 includes the 10 stretch and not-now rows in 6.12 and 6.13). By status: 28 Built, 13 Partial, 40 Planned. Original 70 rows were 28 Built, 13 Partial, 29 Planned; this update added R-BIL-7 (P0, Planned) and 10 P2 Planned rows. "Built" on Lane 3 rows means built on `lane3/build` and not yet on `main`.
+81 requirements: 54 P0, 13 P1, 14 P2 (P2 includes the 10 stretch and not-now rows in 6.12 and 6.13). By status: 28 Built, 13 Partial, 40 Planned. The positioning update (D-1) raised R-EXT-5, R-EXT-6 and R-UI-8 from P1 to P0; no IDs changed. Original 70 rows were 28 Built, 13 Partial, 29 Planned; this update added R-BIL-7 (P0, Planned) and 10 P2 Planned rows. "Built" on Lane 3 rows means built on `lane3/build` and not yet on `main`.
 
 ## 8. Milestones
 
@@ -247,10 +249,34 @@ Also open (not in the H list): Bilt owner signs in on their own machine and says
 
 ## 10. Risks
 
-1. The Bilt MCP may not expose invoice line items or lease text; uploads then carry the audit and the gap becomes the "missing from the MCP" slide.
+1. The Bilt MCP may not expose invoice line items or lease text. Under D-1 uploads carry the audit anyway; the gap becomes the "missing from the MCP" slide.
+8. D-1 rests on one conversation with a Bilt engineer and is not yet confirmed. If Bilt does not in fact audit in-network charges, the product still works for every lease, but the pitch must not claim either way until confirmed.
 2. A real clean account yields no findings; the demo uses labeled fixtures and shows the real pull separately.
 3. Prompt injection through PDFs: covered by R-EXT-2 and HR-9.
 4. Whop eligibility of a billing-audit subscription is subject to platform approval; stay in sandbox and ask at the Whop table.
 5. String may return 403 on listing sites; fixture fallback is labeled.
 6. `lane2/integration` is not on `main`, so the deployed site cannot exist until the user approves the merge.
 7. Known advisories (not blocking): ingest seen-check is non-atomic and `ingest-seen/*` has no TTL; Netlify previews share the production Blobs store; Whop webhook dedupe is get-then-set; stale `sendingAt` window is 2 minutes (at-least-once).
+
+## 11. Demo script (positioning D-1)
+
+Order matters: the out-of-network upload comes first, Bilt second. Every screen on fixtures shows DEMO DATA; real Bilt data is blurred.
+
+| Beat | Screen | Say |
+|---|---|---|
+| 1 | Landing hero | "Paying rent is automated. Checking it should be too. When your landlord isn't on Bilt's network, the invoice comes from their own portal and nobody checks it against your lease. Recoup does." (Do not say Bilt audits in-network charges until D-1 is confirmed.) |
+| 2 | Settings / connect: upload lease + December invoice PDF (or Fetch from the mock landlord portal via String) | "The renter's landlord isn't on Bilt's network, so the invoice lives in the landlord's portal. Upload it, or let Recoup fetch it after you sign in yourself." |
+| 3 | Dashboard, `?fixture=issues` | "Plain code compares the invoice to the lease: $425 in potential discrepancies across five findings." |
+| 4 | Finding detail, evidence side by side | "Lease section 3.1 says $2,500; the invoice says $2,600. Medium and low items are flagged for review, never called wrong." |
+| 5 | Inquiry review, edit, confirm, approve | "Claude drafts a polite note in the renter's voice asking the office to please clarify. Nothing is sent until the renter approves exactly this text." |
+| 6 | Thread timeline, savings | "Recoup tracks the reply. Confirmed savings: $180." |
+| 7 | Optional: Connect Bilt (blurred terminal running `pnpm bilt:sync`) | "Bilt members can add context, such as payment history to back the late-fee check. Bilt data is read-only context; Recoup does not audit Bilt's own charges." |
+| 8 | `?fixture=clean` | "Nothing wrong? Recoup says so: a clean bill of health." |
+| 9 | Market + upgrade (TEST MODE) | "Market comps and renewal comparison are Premium, $4.99 a month through Whop. No success fees." |
+| 10 | MCP gaps slide, close | "What Bilt would need to extend this check to out-of-network leases. Paying rent is automated. Checking it should be too." |
+
+## 12. Decision log
+
+| ID | Date | Decision | Source and status |
+|---|---|---|---|
+| D-1 | 2026-12-12 | Retarget Recoup to renters on **out-of-network leases** (landlord or property not on Bilt's network). Lease and invoice upload, plus portal fetch via String Browser, is the primary path. Bilt Member MCP data (local bridge) is secondary context such as payment history and rewards, not the audit target. Remove every claim that Recoup audits or disputes in-network Bilt charges. Effects: §1, §2, 6.2, 6.3, 6.12 intro, R-UI-2, R-UI-8, §10, §11 reworded; R-EXT-5, R-EXT-6, R-UI-8 raised P1 to P0; no IDs renumbered. Lane 1 copy changes are briefed separately. | Rationale: in-network Bilt charges are already approved and audited, **per a Bilt engineer, pending confirmation**. Confirm with Bilt staff before the pitch states it. |

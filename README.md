@@ -2,7 +2,7 @@
 
 **Paying rent is automated. Checking it should be too.**
 
-Recoup audits a renter's housing charges. It pulls rent, lease and autopay data from the Bilt Member MCP (through a local bridge script) and/or extracts terms from an uploaded lease and invoices. Deterministic code reconciles expected against actual charges and flags potential billing discrepancies with evidence and a confidence level. Recoup then drafts a polite billing inquiry that the renter edits, approves and sends, and tracks it to resolution. Market intelligence (String) and a lease-renewal comparison sit alongside. Premium ($4.99/mo) is sold through Whop. "Nothing found" is a first-class outcome: a clean bill of health.
+Recoup audits housing charges for renters on **out-of-network leases** (landlords or properties not on Bilt's network). The renter uploads their lease and the landlord's invoices, or fetches the invoice from the landlord portal via String Browser (mock portal only in this build); Claude extracts the terms. Bilt Member MCP data (read-only, through a local bridge script) is optional secondary context such as payment history and rewards; Recoup does not audit or dispute in-network Bilt charges. Deterministic code reconciles expected against actual charges and flags potential billing discrepancies with evidence and a confidence level. Recoup then drafts a polite billing inquiry that the renter edits, approves and sends, and tracks it to resolution. Market intelligence (String) and a lease-renewal comparison sit alongside. Premium ($4.99/mo) is sold through Whop. "Nothing found" is a first-class outcome: a clean bill of health.
 
 Built for eeg/hack @ Bilt (Dec 11-13, 2026). Tracks: Grand Prize, Bilt, Forward Deployed (Peri), Netlify, Whop, String, Consumer (Vert). See [`docs/TRACKS.md`](docs/TRACKS.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -39,12 +39,12 @@ Every page and route takes `?fixture=issues` (default, five anomalies, $425) or 
 | `pnpm test`                    | Vitest                                                                                                |
 | `pnpm fixtures:check`          | Fixture integrity: every demo number ties out                                                         |
 | `pnpm smoke`                   | Hits every API route in both fixture modes against `SMOKE_BASE_URL` (default `http://localhost:3000`) |
-| `pnpm bilt:sync`               | Local Bilt bridge (Lane 3; stub for now)                                                              |
+| `pnpm bilt:sync`               | Local Bilt bridge for optional context (Lane 3; stub for now)                                         |
 | `pnpm format`                  | Prettier                                                                                              |
 
 ## Architecture in one line
 
-Bilt MCP (local bridge) + uploaded docs (Claude extraction) -> `HousingSnapshot` -> `runAudit()` (pure, deterministic) -> findings with evidence -> Claude explains and drafts -> renter approves (hash-bound, server-side) -> Gmail or `mailto:` -> `InquiryThread` -> confirmed savings. Side modules: String market report, renewal comparison, Whop Premium entitlement. `DATA_SOURCE=fixture|live|upload` toggles every seam.
+Uploaded or portal-fetched lease + invoices (Claude extraction; primary) + Bilt MCP context (local bridge; secondary) -> `HousingSnapshot` -> `runAudit()` (pure, deterministic) -> findings with evidence -> Claude explains and drafts -> renter approves (hash-bound, server-side) -> Gmail or `mailto:` -> `InquiryThread` -> confirmed savings. Side modules: String market report, renewal comparison, Whop Premium entitlement. `DATA_SOURCE=fixture|live|upload` toggles every seam.
 
 ## Git workflow
 
