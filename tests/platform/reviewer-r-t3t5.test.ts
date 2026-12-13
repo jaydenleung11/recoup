@@ -34,11 +34,11 @@ const leaseDoc = (): ExtractedDocument => ({ ...loadFixture("extract.lease"), fi
 const newUpload = (kind: "lease" | "invoice" | "renewal" = "lease") =>
   createUpload({ fileName: "lease.pdf", mimeType: "application/pdf", bytes: pdf(), kind });
 const getDoc = (id: string) => docGET(new Request(`http://test/api/documents/${id}`), ctx(id));
-const postExtract = () => {
+const postExtract = (origin = "http://test") => {
   const fd = new FormData();
   fd.set("file", new File([pdf() as BlobPart], "lease.pdf", { type: "application/pdf" }));
   fd.set("kind", "lease");
-  return extractPOST(new Request("http://test/api/documents/extract", { method: "POST", body: fd }));
+  return extractPOST(new Request(`${origin}/api/documents/extract`, { method: "POST", body: fd }));
 };
 
 const clearStore = async () => {
@@ -236,13 +236,13 @@ describe("(c) document id validation", () => {
 describe("(d) POST /api/documents/extract background trigger", () => {
   beforeEach(() => setDataSource("live"));
 
-  it("with URL set: fetch exactly once, POST ${URL}/api/background/extract, body {id}", async () => {
+  it("with URL set: fetch exactly once, POST ${request origin}/api/background/extract, body {id}", async () => {
     vi.stubEnv("URL", "https://recoup.example.test");
     extractor.extractDocument.mockReturnValue(new Promise(() => {}));
     const fetchMock = vi.fn(async () => new Response(null, { status: 202 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const res = await postExtract();
+    const res = await postExtract("https://recoup.example.test"); // the trigger targets the request's own origin
     expect(res.status).toBe(202);
     const { id } = await res.json();
 

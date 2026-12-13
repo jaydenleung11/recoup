@@ -97,7 +97,10 @@ export async function runExtraction(id: string): Promise<ExtractionJob> {
     return await record({ id, status: "done", document });
   } catch (err) {
     // Log the error class only: messages from the model or schema validation can quote document text.
-    console.error("[runExtraction] failed", id, err instanceof Error ? err.name : "UnknownError");
+    // A fixed error code (e.g. extraction_unavailable) is safe to log; anything not shaped like one is dropped.
+    const code = (err as { code?: unknown } | null)?.code;
+    const safeCode = typeof code === "string" && /^[a-z_]{1,64}$/.test(code) ? ` ${code}` : "";
+    console.error(`[runExtraction] failed ${id} ${err instanceof Error ? err.name : "UnknownError"}${safeCode}`);
     try {
       return await record({ id, status: "failed", error: "Extraction failed" });
     } catch {
@@ -120,9 +123,10 @@ export async function getExtraction(id: string): Promise<ExtractionJob | undefin
 }
 
 /** Ask the Netlify background function to run the job. It answers 202 at once, so awaiting this is cheap. Best effort. */
-export async function triggerBackgroundExtraction(id: string): Promise<void> {
-  const base = process.env.URL; // set by Netlify; absent locally and in tests
-  if (!base) return;
+/** `origin` is the request's own origin: on a deploy preview process.env.URL is PRODUCTION's url, not this deploy's. */
+export async function triggerBackgroundExtraction(id: string, origin?: string): Promise<void> {
+  if (!process.env.URL) return; // set by Netlify; absent locally and in tests
+  const base = origin ?? process.env.URL;
   try {
     await fetch(`${base}/api/background/extract`, {
       method: "POST",

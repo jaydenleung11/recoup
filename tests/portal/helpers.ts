@@ -78,9 +78,9 @@ export type StringMod = {
 };
 export type ErrorsMod = { PortalError: new (code: string) => CodedError; PORTAL_ERROR_CODES: readonly string[] };
 export type AllowlistMod = {
-  allowedPortalHost(): string | undefined;
-  assertAllowedPortalUrl(raw: string): URL;
-  defaultPortalUrl(): string;
+  allowedPortalHost(requestHost?: string): string | undefined;
+  assertAllowedPortalUrl(raw: string, allowed?: string | undefined): URL;
+  defaultPortalUrl(host?: string | undefined): string;
 };
 export type SessionMod = { SESSION_OPTIONS: Record<string, unknown>; HANDOFF_TIMEOUT: string; JOB_DEADLINE_MS: number };
 export type JobMod = {
@@ -111,8 +111,13 @@ export type RunDeps = {
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
   portalUrl?: string;
+  host?: string;
 };
-export type RunMod = { runPortalJob(jobId: string, deps?: RunDeps): Promise<unknown> };
+export type RunMod = {
+  runPortalJob(jobId: string, deps?: RunDeps): Promise<unknown>;
+  CLAIM_ATTEMPTS?: number;
+  CLAIM_RETRY_MS?: number;
+};
 export type NudgeMod = { runPortalNudge(now?: Date): Promise<{ nudged: boolean; period?: string; emailed: boolean }> };
 export type RouteCtx = { params: Promise<{ id: string }> };
 

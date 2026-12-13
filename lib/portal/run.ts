@@ -3,10 +3,10 @@
 // ourselves -> download -> fetch from String's files API -> validate -> upload pipeline -> audit -> ONE draft.
 // Teardown (cancel handoff, close CDP, delete files, end session) always runs. Never approves or sends anything.
 // The cdpUrl and handoff url live only in local variables here; logs carry only "[portal] <jobId> failed <code>".
-import { assertAllowedPortalUrl, defaultPortalUrl, invoicesUrlFor } from "./allowlist";
+import { allowedPortalHost, assertAllowedPortalUrl, defaultPortalUrl, invoicesUrlFor } from "./allowlist";
 import { validatePortalPdf, waitForDownloadedFile } from "./download";
 import { PortalError, failureMessage } from "./errors";
-import { claimJob, updateJob } from "./job";
+import { claimJob, getJob, updateJob } from "./job";
 import { auditAndDraft as realAuditAndDraft, ingestPortalPdf, type AuditOutcome } from "./pipeline";
 import {
   HANDOFF_TIMEOUT,
@@ -40,7 +40,13 @@ export interface RunDeps {
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
   portalUrl?: string;
+  /** The host the background request reached (this deployment). */
+  host?: string;
 }
+
+/** A job written by another instance moments ago can read as missing (Blobs eventual consistency): retry ~27 s. */
+export const CLAIM_ATTEMPTS = 10;
+export const CLAIM_RETRY_MS = 3000;
 
 const HANDOFF_MESSAGE =
   "DEMO portal: sign in with the demo credentials shown on the page. Recoup never sees your password. Press Done when you are signed in.";
@@ -65,8 +71,27 @@ export async function runPortalJob(jobId: string, deps: RunDeps = {}): Promise<v
   const now = deps.now ?? Date.now;
 
   try {
-    if (!(await claimJob(jobId))) return;
-  } catch {
+    let claimed = false;
+    for (let attempt = 1; ; attempt++) {
+      if (await claimJob(jobId)) {
+        claimed = true;
+        break;
+      }
+      const job = await getJob(jobId);
+      if (job) {
+        console.warn(`[portal] ${jobId} not claimed: ${job.status}`);
+        break;
+      }
+      if (attempt >= CLAIM_ATTEMPTS) {
+        console.warn(`[portal] ${jobId} not claimed: missing`);
+        break;
+      }
+      await sleep(CLAIM_RETRY_MS);
+    }
+    if (!claimed) return;
+  } catch (err) {
+    // The error name only: messages can quote URLs.
+    console.error(`[portal] ${jobId} claim failed ${err instanceof Error ? err.name : "unknown"}`);
     return;
   }
   const start = now();
@@ -80,7 +105,8 @@ export async function runPortalJob(jobId: string, deps: RunDeps = {}): Promise<v
 
   try {
     // MOCK PORTAL ONLY: refuse before any String session exists.
-    const portal = assertAllowedPortalUrl(deps.portalUrl ?? defaultPortalUrl());
+    const allowed = allowedPortalHost(deps.host);
+    const portal = assertAllowedPortalUrl(deps.portalUrl ?? defaultPortalUrl(allowed), allowed);
     client = deps.client ?? getStringClient();
     const ingest = deps.ingest ?? ingestPortalPdf;
     const audit = deps.auditAndDraft ?? realAuditAndDraft;
