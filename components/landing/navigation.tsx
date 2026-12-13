@@ -9,7 +9,7 @@ import { Menu, X } from "lucide-react";
 const navLinks = [
   { name: "Try it", href: "#demo" },
   { name: "What we check", href: "#features" },
-  { name: "How it works", href: "#how-it-works" },
+  { name: "Clean result", href: "#clean" },
   { name: "Pricing", href: "#pricing" },
   { name: "FAQ", href: "#faq" },
 ];
@@ -21,9 +21,21 @@ export function Navigation() {
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setIsMobileMenuOpen(false);
+      document.querySelector<HTMLButtonElement>('[aria-controls="mobile-navigation"]')?.focus();
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [isMobileMenuOpen]);
 
   // Highlight the link for the section that is currently crossing the middle of the viewport.
   useEffect(() => {
@@ -51,7 +63,7 @@ export function Navigation() {
     >
       <nav
         aria-label="Main navigation"
-        className={`mx-auto transition-all duration-500 ${
+        className={`relative z-50 mx-auto transition-all duration-500 ${
           isScrolled || isMobileMenuOpen
             ? "bg-background/90 backdrop-blur-xl border border-foreground/10 rounded-2xl shadow-lg max-w-[1200px]"
             : "bg-transparent max-w-[1400px]"
@@ -60,7 +72,12 @@ export function Navigation() {
         <div
           className={`flex items-center justify-between transition-all duration-500 px-6 lg:px-8 ${isScrolled ? "h-14" : "h-20"}`}
         >
-          <a href="#top" className="flex items-center gap-2" aria-label="Recoup home">
+          <a
+            onClick={() => setIsMobileMenuOpen(false)}
+            href="#top"
+            className="flex items-center gap-2"
+            aria-label="Recoup home"
+          >
             <span
               className={`font-display tracking-tight transition-all duration-500 ${isScrolled ? "text-xl text-foreground" : "text-2xl text-white"}`}
             >
@@ -94,6 +111,7 @@ export function Navigation() {
 
           <div className="hidden lg:flex items-center gap-3">
             <Link
+              prefetch={false}
               href="/login"
               className={cn(
                 buttonVariants({ size: "sm", variant: "outline" }),
@@ -106,6 +124,7 @@ export function Navigation() {
               Log in
             </Link>
             <Link
+              prefetch={false}
               href="/dashboard?fixture=issues"
               className={cn(
                 buttonVariants({ size: "sm" }),
@@ -115,14 +134,14 @@ export function Navigation() {
                   : "bg-white px-5 text-black hover:bg-white/90",
               )}
             >
-              See a demo audit
+              Open demo app
             </Link>
           </div>
 
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen((open) => !open)}
-            className={`lg:hidden p-2 transition-colors duration-500 ${isScrolled || isMobileMenuOpen ? "text-foreground" : "text-white"}`}
+            className={`lg:hidden p-2 min-h-11 min-w-11 transition-colors duration-500 ${isScrolled || isMobileMenuOpen ? "text-foreground" : "text-white"}`}
             aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={isMobileMenuOpen}
             aria-controls="mobile-navigation"
@@ -146,7 +165,7 @@ export function Navigation() {
                 href={link.href}
                 onClick={() => setIsMobileMenuOpen(false)}
                 tabIndex={isMobileMenuOpen ? 0 : -1}
-                className={`text-4xl font-display text-foreground hover:text-muted-foreground transition-all duration-500 ${isMobileMenuOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
+                className={`text-3xl font-display text-foreground hover:text-muted-foreground transition-all duration-500 ${isMobileMenuOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
                 style={{ transitionDelay: isMobileMenuOpen ? `${index * 75}ms` : "0ms" }}
               >
                 {link.name}
@@ -158,6 +177,7 @@ export function Navigation() {
           >
             <div className="flex flex-col gap-3">
               <Link
+                prefetch={false}
                 href="/login"
                 onClick={() => setIsMobileMenuOpen(false)}
                 tabIndex={isMobileMenuOpen ? 0 : -1}
@@ -166,12 +186,13 @@ export function Navigation() {
                 Log in
               </Link>
               <Link
+                prefetch={false}
                 href="/dashboard?fixture=issues"
                 onClick={() => setIsMobileMenuOpen(false)}
                 tabIndex={isMobileMenuOpen ? 0 : -1}
                 className={cn(buttonVariants(), "h-14 w-full rounded-full text-base")}
               >
-                See a demo audit
+                Open demo app
               </Link>
             </div>
           </div>

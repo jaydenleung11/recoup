@@ -1,10 +1,7 @@
+import "@/components/landing/audit.css";
 import { Navigation } from "@/components/landing/navigation";
-import { HeroSection } from "@/components/landing/hero-section";
 import { AuditDemo } from "@/components/landing/audit-demo";
 import { ScrollProgress } from "@/components/landing/scroll-progress";
-import { TrustSection } from "@/components/landing/trust-section";
-import { FeaturesSection } from "@/components/landing/features-section";
-import { HowItWorksSection } from "@/components/landing/how-it-works-section";
 import { TestimonialsSection } from "@/components/landing/testimonials-section";
 import { PricingSection } from "@/components/landing/pricing-section";
 import { FaqSection } from "@/components/landing/faq-section";
@@ -24,11 +21,7 @@ export default function Home() {
     >
       <ScrollProgress />
       <Navigation />
-      <HeroSection />
-      <TrustSection />
       <AuditDemo />
-      <FeaturesSection />
-      <HowItWorksSection />
       <TestimonialsSection />
       <PricingSection />
       <FaqSection />

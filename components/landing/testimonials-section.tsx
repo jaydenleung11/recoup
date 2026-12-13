@@ -20,7 +20,11 @@ export function TestimonialsSection() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="relative overflow-hidden bg-foreground py-24 text-background lg:py-32">
+    <section
+      id="clean"
+      ref={sectionRef}
+      className="relative overflow-hidden bg-foreground py-24 text-background lg:py-32"
+    >
       <div className="relative z-10 mx-auto max-w-[1400px] px-6 lg:px-12">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-20">
           <div className="lg:col-span-7">
@@ -38,10 +42,10 @@ export function TestimonialsSection() {
             className={`lg:col-span-5 transition-all duration-1000 delay-200 ${isVisible ? "opacity-100" : "opacity-0"}`}
           >
             <p className="max-w-lg text-lg leading-relaxed text-background/65">
-              A clear review can confirm that the charges match your lease, so you know what was checked and what was
-              found.
+              See a December invoice where all four charges match, down to the last dollar.
             </p>
             <Link
+              prefetch={false}
               href="/dashboard?fixture=clean"
               className="group mt-8 inline-flex items-center gap-2 border-b border-background/40 pb-1 text-sm text-background transition-colors hover:border-background"
             >

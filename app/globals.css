@@ -146,10 +146,10 @@
   --secondary: oklch(0.12 0.008 260);
   --secondary-foreground: oklch(0.94 0.005 90);
   --muted: oklch(0.12 0.008 260);
-  --muted-foreground: oklch(0.55 0.015 90);
+  --muted-foreground: oklch(0.72 0.008 90);
   --accent: oklch(0.14 0.01 260);
   --accent-foreground: oklch(0.94 0.005 90);
-  --border: oklch(0.18 0.008 260);
+  --border: rgb(255 255 255 / 16%);
   --input: oklch(0.14 0.008 260);
   --ring: oklch(0.94 0.005 90);
   --radius: 0.25rem;
@@ -160,7 +160,8 @@
   font-family: var(--font-sans);
 }
 
-html:has(.landing-theme) {
+/* Keyboard focus must reach the anchor immediately, even after repeated jumps. */
+html:has(.landing-theme):not(:has(:focus-visible)) {
   scroll-behavior: smooth;
 }
 
@@ -175,30 +176,8 @@ body:has(.landing-theme) {
   will-change: transform;
 }
 
-.recoup-scan {
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    oklch(0.84 0.09 330 / 0.07) 60%,
-    oklch(0.84 0.09 330 / 0.28) 98%,
-    transparent
-  );
-  transform: translateY(-100%);
-  animation: recoup-scan 5.5s ease-in-out 1.2s infinite;
-}
-
 .recoup-pop {
   animation: recoup-pop 600ms cubic-bezier(0.34, 1.56, 0.64, 1) 1s both;
-}
-
-@keyframes recoup-scan {
-  0% {
-    transform: translateY(-100%);
-  }
-  45%,
-  100% {
-    transform: translateY(600%);
-  }
 }
 
 @keyframes recoup-pop {
@@ -217,10 +196,33 @@ body:has(.landing-theme) {
     transform: none;
     transition: none;
   }
-  .recoup-scan {
-    display: none;
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
   .recoup-pop {
     animation: none;
   }
+}
+
+@layer base {
+  button:enabled,
+  summary {
+    cursor: pointer;
+  }
+  :where(a, button, input, textarea, select, summary, [tabindex]) {
+    scroll-margin-block: 6rem 1rem;
+  }
+  ::selection {
+    background: #eca8d6;
+    color: black;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid #eca8d6;
+  outline-offset: 4px;
 }

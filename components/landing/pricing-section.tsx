@@ -100,6 +100,7 @@ export function PricingSection() {
                 </ul>
 
                 <Link
+                  prefetch={false}
                   href={plan.href}
                   className={`group flex w-full items-center justify-center gap-2 py-4 text-sm font-medium transition-all ${plan.highlight ? "bg-foreground text-background hover:bg-foreground/90" : "border border-foreground/20 text-foreground hover:border-foreground hover:bg-foreground/5"}`}
                 >

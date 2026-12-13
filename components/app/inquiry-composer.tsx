@@ -1,13 +1,14 @@
 "use client";
 // Review, edit and approve a drafted inquiry. The server only sends what the renter approved here: the approval is
 // bound to the exact to / subject / body that this form submits.
-import { CheckIcon, InfoIcon, TriangleAlertIcon } from "lucide-react";
+import { ChevronLeftIcon, BookOpenIcon, CheckIcon, TriangleAlertIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AppLink } from "@/components/app-link";
-import { PageHeader, SectionLabel } from "@/components/app/page-header";
-import { ErrorBlock, LoadingBlock } from "@/components/app/states";
+import { EvidenceCard } from "@/components/app/evidence-card";
+import { PageHeader } from "@/components/app/page-header";
+import { ApiBoundary, ErrorBlock, LoadingBlock } from "@/components/app/states";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,10 +17,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useFixture, useFixtureQuery } from "@/components/use-api";
+import { useApi, useFixture, useFixtureQuery } from "@/components/use-api";
 import { api, ApiClientError } from "@/lib/api";
 import type { InquiryDraft } from "@/lib/contracts";
 import { looksLikeEmail } from "@/lib/ui";
@@ -56,13 +57,12 @@ export function InquiryComposer({ findingIds }: { findingIds: string[] }) {
     );
   }, [key, findingIds, fixture]);
 
-  // Once the draft is ready the editor owns the screen, even while router.push() is clearing the ?findings= param.
   if (load.status === "ready") return <Editor draft={load.draft} />;
   if (findingIds.length === 0) {
     return (
       <>
         <PageHeader eyebrow="New inquiry" title="Nothing to draft yet" />
-        <ErrorBlock message="Open a finding and choose “Draft an inquiry” to start." />
+        <ErrorBlock message="Open a finding and choose “Draft inquiry” to start." />
       </>
     );
   }
@@ -122,9 +122,11 @@ function Editor({ draft }: { draft: InquiryDraft }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
 
+  const submit = useRef<HTMLButtonElement>(null);
+  const keepEditing = useRef<HTMLButtonElement>(null);
   const hasPlaceholder = PLACEHOLDER.test(body) || PLACEHOLDER.test(subject);
   const problems: string[] = [];
-  if (!looksLikeEmail(to)) problems.push("Enter the property manager's email address.");
+  if (!looksLikeEmail(to) || /[,;]/.test(to)) problems.push("Enter the property manager's email address.");
   if (!subject.trim()) problems.push("Add a subject.");
   if (!body.trim()) problems.push("Add a message.");
   if (hasPlaceholder) problems.push("Replace [Your name] with your name.");
@@ -143,145 +145,246 @@ function Editor({ draft }: { draft: InquiryDraft }) {
     }
   }
 
-  return (
-    <>
-      <PageHeader
-        eyebrow="New inquiry"
-        title="Review before anything is sent"
-        description="This is a draft. Edit anything you like. It is only sent after you approve it."
-      />
-      <div className="grid gap-8 lg:grid-cols-12">
-        <form
-          className="space-y-5 lg:col-span-7"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (ready) setConfirming(true);
-          }}
-        >
-          <div className="space-y-2">
-            <label htmlFor="to" className="text-sm font-medium">
-              To
-            </label>
-            <Input id="to" type="email" value={to} onChange={(e) => setTo(e.target.value)} autoComplete="off" />
-          </div>
-          <div className="space-y-2">
-            <label htmlFor="subject" className="text-sm font-medium">
-              Subject
-            </label>
-            <Input id="subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <label htmlFor="body" className="text-sm font-medium">
-              Message
-            </label>
-            <Textarea
-              id="body"
-              rows={14}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              className="leading-relaxed"
-            />
-          </div>
+  const single = draft.findingIds.length === 1;
+  const back = single ? `/findings/${encodeURIComponent(draft.findingIds[0])}` : "/dashboard";
+  const fieldStyle =
+    "rounded-none border-none px-0 py-2 text-base caret-[#eca8d6] shadow-none focus-visible:ring-0 motion-reduce:transition-none md:text-base dark:bg-transparent";
+  const fieldLabel =
+    "font-mono text-xs tracking-[0.14em] text-foreground/65 uppercase group-focus-within:text-[#eca8d6] motion-safe:transition-colors";
+  const headerRow =
+    "group grid items-center gap-x-4 border-b border-foreground/15 pt-3 pb-1 focus-within:border-[#eca8d6]/65 motion-safe:transition-colors sm:grid-cols-[5rem_minmax(0,1fr)] sm:py-2";
 
+  return (
+    <div className="mx-auto max-w-4xl">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <AppLink
+          href={back}
+          className="group inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground motion-safe:transition-colors"
+        >
+          <ChevronLeftIcon
+            aria-hidden="true"
+            className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
+          />
+          {single ? "Back to finding" : "Dashboard"}
+        </AppLink>
+        <Dialog>
+          <DialogTrigger
+            render={
+              <Button
+                variant="outline"
+                className="h-11 gap-2 rounded-full px-3 motion-reduce:transition-none sm:px-5 dark:border-foreground/25 dark:hover:border-foreground/60"
+              />
+            }
+          >
+            <BookOpenIcon aria-hidden="true" />
+            View evidence
+          </DialogTrigger>
+          <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-xl bg-background ring-foreground/25 motion-reduce:animate-none sm:max-w-3xl">
+            <DialogHeader className="pr-8">
+              <DialogTitle className="font-display text-2xl font-normal tracking-tight sm:text-3xl">
+                Supporting evidence
+              </DialogTitle>
+              <DialogDescription>Close this view to return to your edits.</DialogDescription>
+            </DialogHeader>
+            <DraftEvidence draft={draft} />
+          </DialogContent>
+        </Dialog>
+      </div>
+      <p className="mb-3 inline-flex items-center gap-3 font-mono text-xs tracking-[0.18em] text-muted-foreground uppercase">
+        <span className="h-px w-8 bg-foreground/30" aria-hidden="true" />
+        New inquiry{fixture ? " · Demo data" : ""}
+      </p>
+      <h1 className="mb-6 font-display text-4xl leading-[1.05] tracking-tight sm:mb-8 sm:text-5xl">
+        Review your inquiry
+      </h1>
+      <form
+        className="border border-foreground/20 bg-card px-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 sm:px-8"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ready && !sending) {
+            setError(undefined);
+            setConfirming(true);
+          }
+        }}
+      >
+        <div className={headerRow}>
+          <label htmlFor="to" className={fieldLabel}>
+            To
+          </label>
+          {/* Wrap long addresses on phones while keeping the mail headers single-line values. */}
+          <Textarea
+            id="to"
+            inputMode="email"
+            rows={1}
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+            value={to}
+            onChange={(e) => setTo(e.target.value.replace(/[\r\n]+/g, ""))}
+            className={cn(fieldStyle, "min-h-11 resize-none leading-7 wrap-anywhere")}
+          />
+        </div>
+        <div className={headerRow}>
+          <label htmlFor="subject" className={fieldLabel}>
+            Subject
+          </label>
+          <Textarea
+            id="subject"
+            rows={1}
+            value={subject}
+            onChange={(e) => setSubject(e.target.value.replace(/[\r\n]+/g, " "))}
+            className={cn(fieldStyle, "min-h-11 resize-none font-medium leading-7 wrap-anywhere")}
+          />
+        </div>
+        <div className="group border-b border-foreground/15 py-4 focus-within:border-[#eca8d6]/65 motion-safe:transition-colors">
+          <label htmlFor="body" className={cn(fieldLabel, "mb-1 block")}>
+            Message
+          </label>
+          <Textarea
+            id="body"
+            rows={12}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            className={cn(fieldStyle, "min-h-64 leading-relaxed")}
+          />
+        </div>
+        <div className="space-y-4 py-5">
+          {!draft.groundedOk && (
+            <p role="alert" className="text-sm font-medium text-destructive">
+              Some amounts or dates in this draft could not be verified. Check the evidence before you approve.
+            </p>
+          )}
           {problems.length > 0 ? (
-            <ul className="space-y-1 text-sm text-muted-foreground" aria-live="polite">
+            <ul className="space-y-1 text-sm" aria-live="polite">
               {problems.map((p) => (
                 <li key={p} className="flex items-start gap-2">
-                  <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-[#f18a59]" aria-hidden="true" />
+                  <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-[#eca8d6]" aria-hidden="true" />
                   {p}
                 </li>
               ))}
             </ul>
           ) : null}
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Button type="submit" size="lg" disabled={!ready} className="h-11 rounded-full px-6">
-              Approve and send
-            </Button>
-            <AppLink
-              href="/dashboard"
-              className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-            >
-              Cancel
-            </AppLink>
-          </div>
-        </form>
-
-        <aside className="space-y-4 lg:col-span-5">
-          <div className="border border-foreground/10 p-5 sm:p-6">
-            <SectionLabel>Before you send</SectionLabel>
-            <ul className="mt-4 space-y-3 text-sm">
-              <li className="flex items-start gap-3">
-                {draft.groundedOk ? (
-                  <CheckIcon className="mt-0.5 size-4 shrink-0 text-[#0aac23]" aria-hidden="true" />
-                ) : (
-                  <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-[#f18a59]" aria-hidden="true" />
-                )}
-                <span>
-                  {draft.groundedOk
-                    ? "Every amount and date in this draft matches your evidence."
-                    : "Some amounts or dates could not be matched to your evidence. Check each number before you approve."}
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <InfoIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>
-                  {draft.generatedBy === "claude"
-                    ? "Written by AI from your evidence, then checked against it."
-                    : "Filled in from a standard template using your evidence."}
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <InfoIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>It asks a question. It doesn&apos;t threaten or make legal claims.</span>
-              </li>
-            </ul>
-          </div>
-          <div className="border border-foreground/10 p-5 sm:p-6">
-            <SectionLabel>Why it&apos;s worth asking</SectionLabel>
-            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{draft.explanation}</p>
-            <p className="mt-4 text-sm">
-              {draft.findingIds.map((id, i) => (
-                <span key={id}>
-                  {i > 0 ? ", " : ""}
-                  <AppLink
-                    href={`/findings/${encodeURIComponent(id)}`}
-                    className="underline underline-offset-4 hover:text-foreground"
-                  >
-                    View evidence{draft.findingIds.length > 1 ? ` ${i + 1}` : ""}
-                  </AppLink>
-                </span>
-              ))}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+              Nothing is sent until you confirm on the next screen.
             </p>
+            <div className="flex flex-wrap items-center justify-between gap-4 sm:gap-6">
+              <AppLink
+                href="/dashboard"
+                className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              >
+                Cancel
+              </AppLink>
+              <Button
+                ref={submit}
+                type="submit"
+                size="lg"
+                disabled={!ready || sending}
+                className="h-11 rounded-full px-5 motion-safe:duration-200 motion-reduce:transition-none disabled:bg-foreground/15 disabled:text-foreground/75 disabled:opacity-100"
+              >
+                Approve and send
+              </Button>
+            </div>
           </div>
-        </aside>
-      </div>
+        </div>
+      </form>
 
-      <Dialog open={confirming} onOpenChange={(o) => (!sending ? setConfirming(o) : undefined)}>
-        <DialogContent>
+      <Dialog
+        open={confirming}
+        onOpenChange={(o) => {
+          if (!sending) setConfirming(o);
+        }}
+      >
+        <DialogContent
+          className="max-h-[90dvh] overflow-y-auto rounded-xl wrap-anywhere ring-foreground/25 motion-reduce:animate-none sm:max-w-lg"
+          initialFocus={keepEditing}
+          finalFocus={submit}
+          showCloseButton={false}
+        >
           <DialogHeader>
-            <DialogTitle>Send this inquiry?</DialogTitle>
-            <DialogDescription>
-              Recoup will send exactly this message to <strong className="text-foreground">{to.trim()}</strong>. You
+            <DialogTitle className="font-display text-2xl font-normal tracking-tight sm:text-3xl">
+              Send this inquiry?
+            </DialogTitle>
+            <DialogDescription className="leading-relaxed">
+              You&apos;re approving this message to <strong className="text-foreground">{to.trim()}</strong>. You
               can&apos;t edit it after it&apos;s sent.
             </DialogDescription>
           </DialogHeader>
-          <p className="border-l-2 border-foreground/20 pl-3 text-sm">{subject.trim()}</p>
+          <p className="border-t border-foreground/15 pt-4 font-medium">{subject.trim()}</p>
+          <p tabIndex={0} className="max-h-[35dvh] overflow-y-auto leading-relaxed whitespace-pre-wrap">
+            {body}
+          </p>
           {error ? (
             <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           ) : null}
-          <DialogFooter>
-            <Button variant="outline" className="rounded-full" disabled={sending} onClick={() => setConfirming(false)}>
+          <DialogFooter className="flex-col border-foreground/15">
+            <Button
+              ref={keepEditing}
+              variant="outline"
+              className="h-11 rounded-full px-5 motion-reduce:transition-none"
+              disabled={sending}
+              onClick={() => setConfirming(false)}
+            >
               Keep editing
             </Button>
-            <Button className="rounded-full" disabled={sending} onClick={approve}>
+            <Button
+              className="h-11 rounded-full px-5 motion-reduce:transition-none"
+              disabled={sending}
+              onClick={approve}
+            >
               {sending ? "Sending…" : "Approve and send"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function DraftEvidence({ draft }: { draft: InquiryDraft }) {
+  const audit = useApi(api.audit);
+
+  return (
+    <>
+      <ApiBoundary state={audit}>
+        {(a) =>
+          draft.findingIds.map((id) => {
+            const finding = a.findings.find((f) => f.id === id);
+            if (!finding) return <p key={id}>This finding is no longer in your current audit.</p>;
+            return (
+              <div key={id} className="space-y-3">
+                <h2 className="text-base font-medium wrap-anywhere">{finding.title}</h2>
+                <EvidenceCard finding={finding} />
+              </div>
+            );
+          })
+        }
+      </ApiBoundary>
+      <p className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
+        {draft.groundedOk ? (
+          <CheckIcon className="mt-1 size-4 shrink-0 text-primary" aria-hidden="true" />
+        ) : (
+          <TriangleAlertIcon className="mt-1 size-4 shrink-0 text-primary" aria-hidden="true" />
+        )}
+        <span>
+          {draft.generatedBy === "claude"
+            ? "AI drafted the original message."
+            : "The original message uses a template."}{" "}
+          {draft.groundedOk
+            ? "Its amounts and dates matched the evidence. Check any changes you make."
+            : "Some amounts or dates could not be verified. Check each one before you approve."}
+        </span>
+      </p>
+      <details className="group">
+        <summary className="cursor-pointer py-3 font-medium hover:text-[#eca8d6] motion-safe:transition-colors">
+          Why this is worth asking
+        </summary>
+        <p className="leading-relaxed wrap-anywhere motion-safe:group-open:animate-in motion-safe:group-open:fade-in motion-safe:group-open:slide-in-from-top-1 motion-safe:duration-200">
+          {draft.explanation}
+        </p>
+      </details>
     </>
   );
 }

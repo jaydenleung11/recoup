@@ -33,7 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         href={href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "shrink-0 rounded-full px-3 py-1.5 text-sm transition-colors",
+          "shrink-0 rounded-full px-3 py-1.5 text-sm transition-colors max-md:flex max-md:min-h-11 max-md:items-center max-md:px-1.5 max-md:text-[13px] max-[370px]:px-0.5 max-[370px]:text-xs",
           active ? "bg-foreground/5 font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
         )}
       >
@@ -46,7 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-40 border-b border-foreground/10 bg-background/90 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
-          <Link href="/" className="font-display text-2xl tracking-tight" aria-label="Recoup home">
+          <Link prefetch={false} href="/" className="font-display text-2xl tracking-tight" aria-label="Recoup home">
             Recoup
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -73,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </form>
           </div>
         </div>
-        <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden">
+        <nav aria-label="Main" className="flex justify-between overflow-x-auto px-2 pb-1 md:hidden">
           {items}
         </nav>
       </header>

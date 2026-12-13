@@ -1,0 +1,312 @@
+.landing-theme {
+  --rose: #eca8d6;
+}
+
+.landing-theme :is(.hero-source, #audit-frame) {
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-source {
+  position: relative;
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: clamp(0.65rem, 1.45vw, 1.25rem);
+  background: rgb(255 255 255 / 3%);
+  border: 1px solid rgb(255 255 255 / 18%);
+  overflow: hidden;
+  transition:
+    background-color 0.25s,
+    border-color 0.25s;
+}
+
+.hero-source > span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font: 12px var(--font-geist-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #ccc;
+}
+
+.hero-source svg {
+  width: 15px;
+  height: 15px;
+}
+.hero-source strong {
+  font-size: clamp(1.75rem, 2.7vw, 2.6rem);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  font-weight: 500;
+}
+.hero-source small {
+  color: #c3c3c3;
+  font-size: clamp(12px, 1.05vw, 14px);
+}
+.hero-invoice > span {
+  color: var(--rose);
+}
+.hero-invoice {
+  border-color: #eca8d683;
+  background: #eca8d60c;
+}
+.hero-source:hover,
+.hero-source:focus-visible {
+  border-color: var(--rose);
+  background-color: #eca8d615;
+}
+.hero-invoice::before,
+.hero-invoice::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-inline: 2px solid var(--rose);
+  height: 10px;
+  border-top: 2px solid var(--rose);
+  clip-path: polygon(0 0, 10px 0, 10px 100%, calc(100% - 10px) 100%, calc(100% - 10px) 0, 100% 0, 100% 100%, 0 100%);
+}
+.hero-invoice::after {
+  top: auto;
+  transform: scaleY(-1);
+}
+.portal-pointer,
+.portal-click,
+.bridge-strands,
+.row-scan {
+  display: none;
+  pointer-events: none;
+}
+.audit-clock {
+  transform: scaleX(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bridge-strands {
+    display: block;
+    stroke-dasharray: 0.08 1;
+    stroke-width: 3px;
+  }
+  .bridge-strands path {
+    animation: trace-strand 2.7s ease-in-out both;
+  }
+  .bridge-strands path:nth-child(2) {
+    animation-delay: 0.7s;
+  }
+  .bridge-strands path:last-child {
+    animation-delay: 1.6s;
+  }
+
+  .row-scan {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 60%, #eca8d61a 87%, #eca8d66e 98%, var(--rose));
+    animation: read-line 1.2s 0.8s ease-in-out both;
+  }
+  .hero-invoice:hover .row-scan {
+    animation: read-again 0.85s ease-out both;
+  }
+  .audit-frame {
+    animation: reveal-audit 0.28s ease-out both;
+  }
+  .audit-clock {
+    animation: playback linear both;
+  }
+  .portal-pointer {
+    display: block;
+    animation: aim 2.65s ease-in-out both;
+  }
+  .portal-click {
+    display: block;
+    animation: tap 0.7s 1.55s ease-out both;
+  }
+  .portal-row {
+    animation: selected-pdf 0.6s 1.5s ease-out backwards;
+  }
+  .pdf-arrival {
+    animation: reveal-audit 0.48s ease-out backwards;
+  }
+  .scan-target {
+    animation: selected-pdf 0.7s 0.8s ease-out backwards;
+  }
+  .scan-target .row-scan {
+    animation-delay: 0.35s;
+  }
+  .extracted-line {
+    animation: collect-amount 1.05s 1.2s cubic-bezier(0.4, 0, 0.22, 1) backwards;
+  }
+  .compare-sources[data-auto="true"] blockquote {
+    background: linear-gradient(#eca8d62b, #eca8d62b) no-repeat left center;
+    animation: cite-clause 1.1s 1.05s ease both;
+  }
+  .audit-frame[data-playing="false"] :is(.portal-pointer, .portal-click, .portal-row) {
+    animation-play-state: paused;
+  }
+  .compare-sources [data-source] {
+    animation: reveal-audit 0.32s ease-out backwards;
+  }
+  .compare-sources [data-source="basis"] {
+    animation-delay: 0.16s;
+  }
+  .compare-sources [data-source="difference"] {
+    animation-delay: 0.3s;
+  }
+  .compare-sources[data-auto="true"] [data-source="basis"] {
+    animation-delay: 0.8s;
+  }
+  .compare-sources[data-auto="true"] [data-source="difference"] {
+    animation-delay: 1.55s;
+  }
+  .compare-sources[data-auto="true"] [data-source="difference"] > span {
+    animation: recoup-pop 0.48s 1.65s ease-out backwards;
+  }
+  .audit-check {
+    animation: recoup-pop 0.45s ease-out backwards;
+  }
+  .audit-lines > * {
+    animation: reveal-audit 0.34s ease-out backwards;
+  }
+  .audit-lines > :nth-child(2) {
+    animation-delay: 0.07s;
+  }
+  .audit-lines > :nth-child(3) {
+    animation-delay: 0.14s;
+  }
+  .audit-lines > :nth-child(4) {
+    animation-delay: 0.21s;
+  }
+  .audit-lines > :nth-child(5) {
+    animation-delay: 0.28s;
+  }
+  .audit-lines > :nth-child(6) {
+    animation-delay: 0.35s;
+  }
+  .audit-lines > :nth-child(7) {
+    animation-delay: 0.42s;
+  }
+  .audit-lines > :nth-child(8) {
+    animation-delay: 0.49s;
+  }
+}
+
+@keyframes trace-strand {
+  0% {
+    stroke-dashoffset: 0.1;
+    opacity: 0;
+  }
+  25%,
+  65% {
+    opacity: 0.92;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+@keyframes playback {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes read-line {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  12%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(15%);
+    opacity: 0;
+  }
+}
+@keyframes read-again {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(20%);
+    opacity: 0;
+  }
+}
+@keyframes aim {
+  0%,
+  18% {
+    transform: translate(-145px, 85px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  56%,
+  68% {
+    transform: translate(0, 0);
+  }
+  61% {
+    transform: scale(0.8);
+  }
+  85%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tap {
+  from {
+    opacity: 1;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+@keyframes selected-pdf {
+  from {
+    border-color: #ffffff22;
+    background: transparent;
+  }
+  50% {
+    background: #eca8d63a;
+  }
+}
+@keyframes reveal-audit {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+@keyframes collect-amount {
+  0% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scaleX(var(--scale));
+  }
+  16% {
+    opacity: 1;
+    background: #361e30;
+    transform: translate(var(--dx), var(--dy)) scaleX(var(--scale));
+    box-shadow: inset 0 0 0 1px var(--rose);
+  }
+  80% {
+    background: #271421;
+    box-shadow: inset 0 0 0 1px var(--rose);
+  }
+  100% {
+    transform: translate(0, 0) scaleX(1);
+  }
+}
+
+@keyframes cite-clause {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}

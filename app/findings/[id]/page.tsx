@@ -1,32 +1,39 @@
 "use client";
-// Finding detail (Lane 1): plain-language explanation, every piece of evidence, and the path to an inquiry.
-import { ChevronLeftIcon } from "lucide-react";
+
+import { ChevronLeftIcon, ArrowRightIcon, ChevronDownIcon, PenLineIcon } from "lucide-react";
 import { useParams } from "next/navigation";
 import { AppLink } from "@/components/app-link";
-import { ConfidenceBadge, StatusDot } from "@/components/app/badges";
+import { ConfidenceBadge, InquiryStatusDot } from "@/components/app/badges";
 import { EvidenceCard } from "@/components/app/evidence-card";
-import { PageHeader, SectionLabel } from "@/components/app/page-header";
 import { ApiBoundary, EmptyBlock } from "@/components/app/states";
-import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
-import { useApi, type ApiResult } from "@/components/use-api";
+import { useApi, useFixture, type ApiResult } from "@/components/use-api";
 import { api } from "@/lib/api";
-import type { Finding } from "@/lib/contracts";
-import { fmt, formatPeriod, KIND_LABEL } from "@/lib/ui";
+import type { Finding, InquiryThread } from "@/lib/contracts";
+import { ACTIVE_STATUSES, KIND_LABEL, sumMoney } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 export default function FindingPage() {
   const { id } = useParams<{ id: string }>();
-  const audit = useApi((f) => api.audit(f), [id]);
+  const fixture = useFixture();
+  return <FindingDetail key={`${fixture}:${id}`} id={id} />;
+}
+
+function FindingDetail({ id }: { id: string }) {
+  const audit = useApi(api.audit);
   const explanation = useApi((f) => api.explainFinding(id, f), [id]);
+  const threads = useApi(api.inquiries);
 
   return (
     <>
       <AppLink
         href="/dashboard"
-        className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="group mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground motion-safe:transition-colors sm:mb-5"
       >
-        <ChevronLeftIcon className="size-4" aria-hidden="true" />
+        <ChevronLeftIcon
+          className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
+          aria-hidden="true"
+        />
         Dashboard
       </AppLink>
       <ApiBoundary state={audit}>
@@ -41,97 +48,117 @@ export default function FindingPage() {
               />
             );
           }
-          return <FindingView finding={finding} explanation={explanation} />;
+          const monthTotal = sumMoney(a.findings.filter((f) => f.period === finding.period).map((f) => f.recoverable));
+
+          return (
+            <>
+              <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 sm:mb-4 sm:gap-x-5">
+                <span className="inline-flex items-center gap-3 font-mono text-xs tracking-[0.14em] text-muted-foreground uppercase">
+                  <span className="hidden h-px w-8 bg-foreground/30 sm:block" aria-hidden="true" />
+                  {KIND_LABEL[finding.kind]}
+                  {a.source === "fixture" ? " · Demo data" : ""}
+                </span>
+                <ConfidenceBadge confidence={finding.confidence} />
+              </div>
+              <h1 className="mb-6 max-w-2xl font-display text-[2rem] leading-[1.05] tracking-tight text-balance wrap-anywhere sm:mb-9 sm:text-5xl">
+                {finding.title}
+              </h1>
+
+              <EvidenceCard finding={finding} monthTotal={monthTotal} />
+              <Decision finding={finding} threads={threads} />
+
+              <details className="group border-y border-foreground/15">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 font-medium hover:text-[#eca8d6] motion-safe:transition-colors [&::-webkit-details-marker]:hidden">
+                  Why was this flagged?
+                  <ChevronDownIcon
+                    aria-hidden="true"
+                    className="size-4 group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-200"
+                  />
+                </summary>
+                <div className="max-w-3xl space-y-3 pb-5 text-sm leading-relaxed wrap-anywhere motion-safe:group-open:animate-in motion-safe:group-open:fade-in motion-safe:group-open:slide-in-from-top-1 motion-safe:duration-200">
+                  {explanation.status === "loading" ? (
+                    <p role="status">Loading explanation…</p>
+                  ) : explanation.status === "error" ? (
+                    <p>The explanation is unavailable. You can still check the sources above.</p>
+                  ) : (
+                    <p>{explanation.data.explanation}</p>
+                  )}
+                  <p className="text-muted-foreground">
+                    Check <span className="font-mono">{finding.rule}</span> ·{" "}
+                    {finding.status === "open"
+                      ? "Open"
+                      : finding.status === "dismissed"
+                        ? "Dismissed"
+                        : "Inquiry drafted"}
+                  </p>
+                </div>
+              </details>
+            </>
+          );
         }}
       </ApiBoundary>
     </>
   );
 }
 
-function FindingView({ finding, explanation }: { finding: Finding; explanation: ApiResult<{ explanation: string }> }) {
+function Decision({ finding, threads }: { finding: Finding; threads: ApiResult<InquiryThread[]> }) {
+  if (threads.status === "loading") {
+    return (
+      <p role="status" className="py-6 text-sm text-muted-foreground">
+        Checking open inquiries…
+      </p>
+    );
+  }
+
+  // If the lookup fails, the draft endpoint still enforces one open thread per finding.
+  const existing =
+    threads.status === "ok" &&
+    threads.data.find((t) => t.findingIds.includes(finding.id) && ACTIVE_STATUSES.includes(t.status));
+
   return (
-    <>
-      <PageHeader eyebrow={`${KIND_LABEL[finding.kind]} · ${formatPeriod(finding.period)}`} title={finding.title} />
-      <div className="grid gap-8 lg:grid-cols-12">
-        <div className="space-y-10 lg:col-span-8">
-          <section>
-            <SectionLabel>Why this is flagged</SectionLabel>
-            <div className="mt-4 border-l-2 border-[#eca8d6] pl-5">
-              {explanation.status === "loading" ? (
-                <div className="space-y-2" role="status" aria-busy="true">
-                  <span className="sr-only">Loading explanation</span>
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-11/12" />
-                  <Skeleton className="h-4 w-2/3" />
-                </div>
-              ) : explanation.status === "error" ? (
-                <p className="text-sm text-muted-foreground">
-                  The written explanation isn&apos;t available right now. The evidence below is still accurate.
-                </p>
-              ) : (
-                <p className="text-base leading-relaxed">{explanation.data.explanation}</p>
-              )}
-            </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Written from the evidence below. It describes a potential discrepancy and is not legal advice.
-            </p>
-          </section>
-
-          <section aria-label="Evidence">
-            <SectionLabel>Evidence</SectionLabel>
-            <div className="mt-4 space-y-3">
-              {finding.evidence.map((item, i) => (
-                <EvidenceCard key={`${item.label}-${i}`} item={item} index={i} />
-              ))}
-            </div>
-          </section>
-        </div>
-
-        <aside className="lg:col-span-4">
-          <div className="space-y-5 border border-foreground p-6 lg:sticky lg:top-24">
-            <div>
-              <p className="text-sm text-muted-foreground">Potential amount</p>
-              <p className="mt-1 text-4xl font-semibold tracking-tight">{fmt(finding.recoverable)}</p>
-              <p className="mt-2 text-sm text-muted-foreground">Potential, not confirmed.</p>
-            </div>
-            <dl className="space-y-3 border-t border-foreground/10 pt-5 text-sm">
-              <div className="flex items-center justify-between gap-4">
-                <dt className="text-muted-foreground">Confidence</dt>
-                <dd>
-                  <ConfidenceBadge confidence={finding.confidence} />
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <dt className="text-muted-foreground">Status</dt>
-                <dd>
-                  {finding.status === "open" ? (
-                    <StatusDot tone="warning" label="Open" />
-                  ) : finding.status === "inquiry_drafted" ? (
-                    <StatusDot tone="info" label="Inquiry drafted" />
-                  ) : (
-                    <StatusDot tone="neutral" label="Dismissed" />
-                  )}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <dt className="text-muted-foreground">Check</dt>
-                <dd className="font-mono text-xs">{finding.rule}</dd>
-              </div>
-            </dl>
-            <div className="space-y-3 border-t border-foreground/10 pt-5">
-              <AppLink
-                href={`/inquiries/new?findings=${encodeURIComponent(finding.id)}`}
-                className={cn(buttonVariants({ size: "lg" }), "h-11 w-full rounded-full text-sm")}
-              >
-                Draft an inquiry
-              </AppLink>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                You&apos;ll review and edit the message first. Nothing is sent unless you approve it.
-              </p>
-            </div>
-          </div>
-        </aside>
+    <section
+      className={cn(
+        "flex gap-4 py-5 sm:py-8",
+        existing ? "items-center justify-between" : "flex-col sm:flex-row sm:items-center sm:justify-between",
+      )}
+    >
+      <div className="space-y-1.5">
+        <h2 className="font-display text-xl tracking-tight sm:text-2xl">
+          {existing ? "Open inquiry" : "Ask your property manager"}
+        </h2>
+        {existing ? (
+          <InquiryStatusDot status={existing.status} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Review and edit your message first. Nothing is sent without your approval.
+          </p>
+        )}
       </div>
-    </>
+      <AppLink
+        href={
+          existing
+            ? `/inquiries/${encodeURIComponent(existing.id)}`
+            : `/inquiries/new?findings=${encodeURIComponent(finding.id)}`
+        }
+        className={cn(
+          buttonVariants({ size: "lg" }),
+          "group h-11 gap-2 rounded-full px-4 motion-reduce:transition-none sm:px-6",
+        )}
+      >
+        {existing ? (
+          <>
+            View inquiry{" "}
+            <ArrowRightIcon
+              aria-hidden="true"
+              className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+            />
+          </>
+        ) : (
+          <>
+            <PenLineIcon aria-hidden="true" /> Draft inquiry
+          </>
+        )}
+      </AppLink>
+    </section>
   );
 }

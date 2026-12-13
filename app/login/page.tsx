@@ -20,6 +20,7 @@ export default function LoginPage({ searchParams }: { searchParams: SearchParams
       <section className="relative z-10 flex flex-col px-6 py-8 sm:px-12 lg:px-16">
         <Link
           href="/"
+          prefetch={false}
           className="inline-flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeftIcon className="size-4" aria-hidden="true" />
@@ -47,7 +48,14 @@ export default function LoginPage({ searchParams }: { searchParams: SearchParams
       </section>
 
       <aside className="relative hidden overflow-hidden border-l border-foreground/10 lg:block" aria-hidden="true">
-        <Image src="/images/bridge.png" alt="" fill priority sizes="55vw" className="object-cover opacity-60" />
+        <Image
+          src="/images/bridge.png"
+          alt=""
+          fill
+          loading="lazy"
+          sizes="(min-width: 1024px) 55vw, 1px"
+          className="object-cover opacity-60"
+        />
         <div className="absolute inset-0 bg-gradient-to-r from-background via-background/40 to-background/10" />
         <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-transparent to-transparent" />
         <figure className="absolute inset-x-12 bottom-14 max-w-lg">
