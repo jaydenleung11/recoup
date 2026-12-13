@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const sdk = vi.hoisted(() => ({ getStore: vi.fn() }));
 vi.mock("@netlify/blobs", () => ({ getStore: sdk.getStore }));
 
-import { BlobsStore, MemoryStore, getStore, resetStoreForTests } from "@/lib/store";
+import { BlobsStore, MemoryStore, blobsFetch, getStore, resetStoreForTests } from "@/lib/store";
 
 function missingEnv(): never {
   const err = new Error("The environment has not been configured to use Netlify Blobs.");
@@ -103,7 +103,7 @@ describe("getStore", () => {
   it("uses Netlify Blobs store 'recoup' with strong consistency when a context exists", () => {
     sdk.getStore.mockReturnValue({});
     expect(getStore()).toBeInstanceOf(BlobsStore);
-    expect(sdk.getStore).toHaveBeenCalledWith("recoup", { consistency: "strong" });
+    expect(sdk.getStore).toHaveBeenCalledWith("recoup", { consistency: "strong", fetch: blobsFetch });
   });
 
   it("RECOUP_STORE=memory forces memory even with a Blobs context", () => {
