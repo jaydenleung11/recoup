@@ -97,7 +97,10 @@ export async function runExtraction(id: string): Promise<ExtractionJob> {
     return await record({ id, status: "done", document });
   } catch (err) {
     // Log the error class only: messages from the model or schema validation can quote document text.
-    console.error("[runExtraction] failed", id, err instanceof Error ? err.name : "UnknownError");
+    // A fixed error code (e.g. extraction_unavailable) is safe to log; anything not shaped like one is dropped.
+    const code = (err as { code?: unknown } | null)?.code;
+    const safeCode = typeof code === "string" && /^[a-z_]{1,64}$/.test(code) ? ` ${code}` : "";
+    console.error(`[runExtraction] failed ${id} ${err instanceof Error ? err.name : "UnknownError"}${safeCode}`);
     try {
       return await record({ id, status: "failed", error: "Extraction failed" });
     } catch {
