@@ -1,0 +1,93 @@
+.piece {
+  min-width: 0;
+  color: var(--muted-foreground);
+}
+
+.bar {
+  height: 12px;
+  background: currentColor;
+  opacity: 0.48;
+  transform: scaleY(0.67);
+}
+
+.piece[data-active="true"] {
+  color: var(--rose);
+}
+
+.piece[data-active="true"] .bar {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.line:is(:hover, :focus-visible) svg {
+  color: var(--rose);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .title {
+    animation: lift 650ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .reveal .line {
+    animation: lift 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  /* Keep an early keyboard or pointer target visible during the stagger. */
+  .reveal .line:is(:focus-visible, :hover) {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .reveal .piece {
+    animation: fill 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .reveal .change {
+    animation: lift 240ms ease-out;
+  }
+
+  .motion .bar {
+    transition:
+      transform 240ms ease-out,
+      opacity 200ms;
+  }
+
+  .motion .piece {
+    transition: color 200ms;
+  }
+
+  .motion .line,
+  .motion .line > span,
+  .motion .line svg {
+    transition:
+      background-color 220ms,
+      transform 220ms,
+      color 220ms;
+  }
+
+  .motion .line:is(:hover, :focus-visible) > span:first-child {
+    transform: translateX(6px);
+  }
+
+  .motion .line:is(:hover, :focus-visible) svg {
+    transform: translate(2px, -2px);
+  }
+}
+
+@keyframes lift {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+  }
+}
+
+@keyframes fill {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}

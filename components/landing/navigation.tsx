@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Menu, X } from "lucide-react";
+import { toggleMotion, usePrefersReducedMotion, useSystemReducedMotion } from "./use-reduced-motion";
+import { Menu, X, CirclePause, CirclePlay } from "lucide-react";
 
 const navLinks = [
+  { name: "How it works", href: "#agent" },
   { name: "Try it", href: "#demo" },
   { name: "What we check", href: "#features" },
   { name: "Clean result", href: "#clean" },
@@ -15,6 +17,8 @@ const navLinks = [
 ];
 
 export function Navigation() {
+  const reduced = usePrefersReducedMotion();
+  const systemReduced = useSystemReducedMotion();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -85,7 +89,7 @@ export function Navigation() {
             </span>
           </a>
 
-          <div className="hidden lg:flex items-center gap-8 xl:gap-10">
+          <div className="hidden lg:flex items-center gap-5 xl:gap-8">
             {navLinks.map((link) => (
               <a
                 key={link.name}
@@ -109,45 +113,62 @@ export function Navigation() {
             ))}
           </div>
 
-          <div className="hidden lg:flex items-center gap-3">
-            <Link
-              prefetch={false}
-              href="/login"
-              className={cn(
-                buttonVariants({ size: "sm", variant: "outline" }),
-                "rounded-full px-5 transition-all duration-500",
-                isScrolled
-                  ? "border-foreground/20 bg-transparent text-foreground hover:bg-foreground/5"
-                  : "border-white/30 bg-white/5 text-white hover:bg-white/10 hover:text-white",
-              )}
-            >
-              Log in
-            </Link>
-            <Link
-              prefetch={false}
-              href="/dashboard?fixture=issues"
-              className={cn(
-                buttonVariants({ size: "sm" }),
-                "rounded-full transition-all duration-500",
-                isScrolled
-                  ? "h-8 bg-foreground px-4 text-xs text-background hover:bg-foreground/90"
-                  : "bg-white px-5 text-black hover:bg-white/90",
-              )}
-            >
-              Open demo app
-            </Link>
-          </div>
+          <div className="flex items-center gap-1 lg:gap-2">
+            {!systemReduced && (
+              <button
+                type="button"
+                aria-label={reduced ? "Enable motion" : "Disable motion"}
+                title={reduced ? "Enable motion" : "Disable motion"}
+                className="group grid size-11 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-[#eca8d6]"
+                onClick={toggleMotion}
+              >
+                {reduced ? (
+                  <CirclePlay aria-hidden className="size-[17px]" />
+                ) : (
+                  <CirclePause aria-hidden className="size-[18px]" />
+                )}
+              </button>
+            )}
+            <div className="hidden lg:flex items-center gap-3">
+              <Link
+                prefetch={false}
+                href="/login"
+                className={cn(
+                  buttonVariants({ size: "sm", variant: "outline" }),
+                  "rounded-full px-5 transition-all duration-500",
+                  isScrolled
+                    ? "border-foreground/20 bg-transparent text-foreground hover:bg-foreground/5"
+                    : "border-white/30 bg-white/5 text-white hover:bg-white/10 hover:text-white",
+                )}
+              >
+                Log in
+              </Link>
+              <Link
+                prefetch={false}
+                href="/dashboard?fixture=issues"
+                className={cn(
+                  buttonVariants({ size: "sm" }),
+                  "rounded-full transition-all duration-500",
+                  isScrolled
+                    ? "h-8 bg-foreground px-4 text-xs text-background hover:bg-foreground/90"
+                    : "bg-white px-5 text-black hover:bg-white/90",
+                )}
+              >
+                Open demo app
+              </Link>
+            </div>
 
-          <button
-            type="button"
-            onClick={() => setIsMobileMenuOpen((open) => !open)}
-            className={`lg:hidden p-2 min-h-11 min-w-11 transition-colors duration-500 ${isScrolled || isMobileMenuOpen ? "text-foreground" : "text-white"}`}
-            aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={isMobileMenuOpen}
-            aria-controls="mobile-navigation"
-          >
-            {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen((open) => !open)}
+              className={`lg:hidden p-2 min-h-11 min-w-11 transition-colors duration-500 ${isScrolled || isMobileMenuOpen ? "text-foreground" : "text-white"}`}
+              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-navigation"
+            >
+              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
         </div>
       </nav>
 

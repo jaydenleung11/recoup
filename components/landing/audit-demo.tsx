@@ -4,6 +4,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { formatPeriod } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { AgentStory } from "./agent-story";
 import { FeaturesSection } from "./features-section";
 import { HeroSection } from "./hero-section";
 import { ChargeHistory, Comparison, DraftReview, Matched, Portal } from "./audit-frames";
@@ -72,6 +73,7 @@ export function AuditDemo() {
   return (
     <>
       <HeroSection play={() => start("issues", true)} inspect={() => dispatch({ type: "inspectRent" })} />
+      <AgentStory />
       <section
         id="demo"
         ref={section}

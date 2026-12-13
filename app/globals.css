@@ -226,3 +226,19 @@ body:has(.landing-theme) {
   outline: 2px solid #eca8d6;
   outline-offset: 4px;
 }
+
+/* A page-level opt-out for the decorative effects and guided animation. */
+html[data-motion="off"],
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion="off"] .recoup-tilt {
+  transform: none;
+}
+html[data-motion="off"] :is(.bridge-strands, .portal-pointer, .portal-click, .row-scan) {
+  display: none;
+}

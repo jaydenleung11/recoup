@@ -17,7 +17,7 @@ export const metadata = {
 export default function Home() {
   return (
     <main
-      className={`${instrumentSans.variable} ${jetbrainsMono.variable} landing-theme relative min-h-screen overflow-x-hidden`}
+      className={`${instrumentSans.variable} ${jetbrainsMono.variable} landing-theme relative min-h-screen overflow-x-clip`}
     >
       <ScrollProgress />
       <Navigation />

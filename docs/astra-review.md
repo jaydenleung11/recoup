@@ -2,6 +2,17 @@
 
 The `Frontend` update builds on the original v0 template at `ba3f2a6`. It keeps the bridge artwork, black canvas, pink highlights, Instrument Sans and JetBrains Mono. This change covers the public walkthrough, signed-in renter flow and upload feedback. The API, fixture records, entitlement checks, sign-in gate and delivery service are unchanged.
 
+## Try the interactive agent simulation
+
+Open `/#agent` or choose **How it works**. Scroll through the four steps in either direction or use the buttons. On shorter screens, use the step buttons. The motion control in the header turns off animations and the pinned section. The page also respects the system’s reduced-motion preference.
+
+1. **Scan** shows all seven December charges. This simulation explores the rent and late fee checks. The full sample audit below it still has five findings.
+2. **Rent** compares the billed amount with Section 3.1. Move the slider from $2,600 to $2,500 to clear the $100 difference.
+3. **Payment** checks Section 5.1. December 5 is the last day of the grace period. Choose December 6 to clear the $50 late fee finding.
+4. **Draft** updates with both inputs. The original values produce a $150 question. When both checks clear, no draft appears. **Start over** restores the original inputs.
+
+At `/#features`, hover or focus any charge to highlight its share of the $425 total. Select it to inspect its evidence in the full sample audit.
+
 ## Replay the $100 case
 
 1. Open `/` and choose **Inspect the $100 difference**. Either amount also opens the comparison in `/#demo`. To start with the simulated statement retrieval, choose **Run a sample audit** on the homepage or **Replay** within the walkthrough.
@@ -69,7 +80,8 @@ The review build used Node 24, pnpm and headless Chromium. Run `pnpm install --f
 | Check | Result |
 | --- | --- |
 | Lint, type check and production build | Passed. Next.js generated all 26 pages. |
-| Automated tests | All 739 passed across 32 files, including nine walkthrough tests. |
+| Automated tests | All 742 passed across 33 files, including nine walkthrough tests and three simulation tests. |
+| Agent simulation at 390 and 1440 px | Passed. Checked forward and reverse scrolling, slider and date changes, motion controls, the draft and no-draft results, and the charge breakdown. The simulation fit all 18 viewport sizes tested. |
 | Public walkthrough at 390 and 1440 px | Passed with standard and reduced motion. Verified keyboard focus, source amounts, month selection, all five drafts, clean results, pause and reset. The browser recorded only same-origin GET requests for pages and assets. No API calls or console errors occurred. |
 | Signed-in app at both widths | Passed with the demo account. Verified the open rent inquiry, edited the amenity draft, canceled by keyboard, checked retained edits and focus, and uploaded the sample PDF. Opening the duplicate rent draft URL directly returned the expected 409 and showed the existing inquiry link. |
 | Responsive layout | The final homepage sweep at 25 widths from 320 to 1728 px found no horizontal overflow. The signed-in flow also fit both target widths. |

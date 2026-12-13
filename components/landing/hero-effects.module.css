@@ -1,0 +1,175 @@
+/* The artwork, light trails and petals share a single 2496 × 1664 coordinate system. */
+.scene {
+  pointer-events: none;
+}
+
+.sparks {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene,
+  .petals {
+    transition: transform 650ms cubic-bezier(0.19, 1, 0.22, 1);
+  }
+
+  .sparks {
+    display: block;
+  }
+
+  .ember {
+    offset-anchor: 0px 0px;
+    animation: cross 6s linear infinite both;
+  }
+
+  .petal {
+    animation: drift 12s linear infinite both;
+  }
+
+  .petal path {
+    animation: turn 5s ease-in-out infinite alternate;
+  }
+
+  .scene[data-hidden] :is(.ember, .petal, .petal path) {
+    animation-play-state: paused;
+  }
+
+  .intro,
+  .word,
+  .summary,
+  .actions,
+  .sample,
+  .evidence > a {
+    animation: arrive 720ms cubic-bezier(0.18, 0.84, 0.22, 1) backwards;
+  }
+
+  .intro span span {
+    transform-origin: left;
+    animation: draw 600ms ease-out backwards;
+  }
+
+  .word {
+    display: inline-block;
+    transform-origin: center bottom;
+    animation-name: unfold;
+  }
+
+  .summary {
+    animation-delay: 380ms;
+  }
+
+  .actions {
+    animation-delay: 470ms;
+  }
+
+  .sample {
+    animation-delay: 220ms;
+  }
+
+  .evidence > a {
+    animation-delay: 440ms;
+  }
+
+  .evidence > a:last-child {
+    animation-delay: 560ms;
+  }
+
+  .evidence > a > strong,
+  .evidence > a svg {
+    transform-origin: left center;
+    transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .evidence > a:is(:hover, :focus-visible) > strong {
+    transform: translate3d(2px, -1px, 0) scale(1.045);
+  }
+
+  .evidence > a:is(:hover, :focus-visible) svg {
+    transform: rotate(-8deg) scale(1.08);
+  }
+
+  /* A focus jump must reveal the control without restarting its entry on blur. */
+  .sample:focus-within,
+  .actions:focus-within,
+  .evidence > a:focus-visible {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+:global(html[data-motion="off"]) .sparks {
+  display: none;
+}
+
+@keyframes cross {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  12%,
+  82% {
+    opacity: 0.94;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes drift {
+  0% {
+    transform: translate3d(-35px, -58px, 0);
+    opacity: 0;
+  }
+  18% {
+    transform: translate3d(55px, 48px, 0);
+    opacity: 0.85;
+  }
+  43% {
+    transform: translate3d(23px, 232px, 0);
+    opacity: 0.93;
+  }
+  70% {
+    transform: translate3d(152px, 398px, 0);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(104px, 623px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes turn {
+  0% {
+    transform: rotate(-30deg) scaleY(0.78);
+  }
+  33% {
+    transform: rotate(105deg) scaleY(0.22);
+  }
+  68% {
+    transform: rotate(173deg) scaleY(1);
+  }
+  100% {
+    transform: rotate(300deg) scaleY(0.36);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.42em, 0) rotateX(-36deg);
+  }
+}
+
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
