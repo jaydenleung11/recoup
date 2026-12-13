@@ -100,11 +100,30 @@ export function blobsConsistency(): "strong" | "eventual" {
   }
 }
 
+const NULL_BODY_STATUS = new Set([101, 103, 204, 205, 304]);
+
+/**
+ * fetch for the Blobs SDK. @netlify/blobs handles a non-200 (404 = missing key, and its 429/5xx retries) with
+ * `await res.body.cancel()`. On a Response from Next.js's patched fetch inside a production request that cancel()
+ * never settles, so a get of a missing key hung until Netlify's 30s limit. Non-200 bodies are small: read them here
+ * and hand the SDK a plain Response whose cancel() resolves at once. 200 responses pass through untouched (streaming).
+ */
+export const blobsFetch: typeof fetch = async (input, init) => {
+  const res = await globalThis.fetch(input, init);
+  if (res.status === 200 || !res.body) return res;
+  const body = await res.arrayBuffer();
+  return new Response(NULL_BODY_STATUS.has(res.status) ? null : body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers: res.headers,
+  });
+};
+
 /** The Netlify Blobs store, or undefined when there is no Blobs context (the SDK throws MissingBlobsEnvironmentError). */
 function tryBlobsStore(): BlobsStore | undefined {
   if (process.env.RECOUP_STORE === "memory") return undefined;
   try {
-    return new BlobsStore(getBlobsStore(STORE_NAME, { consistency: blobsConsistency() }));
+    return new BlobsStore(getBlobsStore(STORE_NAME, { consistency: blobsConsistency(), fetch: blobsFetch }));
   } catch {
     return undefined;
   }
