@@ -13,6 +13,13 @@ async function extractBackground(req: Request) {
     return;
   }
   const job = await runExtraction(body.data.id);
+  if (job.status === "failed") {
+    // Presence only (never a value or prefix): tells "no AI Gateway env in this function" from "the model call failed".
+    const has = (v: string | undefined) => (v ? "yes" : "no");
+    const key = has(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+    console.log(`[extract-background] ${job.id}: failed ai_env key=${key} base=${has(process.env.ANTHROPIC_BASE_URL)}`);
+    return;
+  }
   console.log(`[extract-background] ${job.id}: ${job.status}`);
 }
 
