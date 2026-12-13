@@ -8,3 +8,6 @@
 
 [functions]
   directory = "netlify/functions"
+
+[functions."portal-fetch-background"]
+  external_node_modules = ["playwright-core"]
